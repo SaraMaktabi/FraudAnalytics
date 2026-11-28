@@ -80,6 +80,7 @@ services:
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
       KAFKA_NUM_PARTITIONS: "3"
       KAFKA_DEFAULT_REPLICATION_FACTOR: "1"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
       KAFKA_MIN_INSYNC_REPLICAS: "1"
       KAFKA_LOG_DIRS: /var/lib/kafka/data
       KAFKA_OPTS: -javaagent:/opt/jmx/jmx_prometheus_javaagent.jar=9404:/opt/jmx/kafka.yml
@@ -114,6 +115,23 @@ services:
     networks: [fraudanalytics]
     healthcheck: {test: ["CMD-SHELL", "curl -fsS http://localhost:8083/connectors > /dev/null"], interval: 10s, timeout: 5s, retries: 15, start_period: 30s}
     deploy: {resources: {limits: {cpus: "1.0", memory: 1g}}}
+
+  kafka-ui:
+    image: ghcr.io/kafbat/kafka-ui:v1.2.0
+    profiles: [ingestion]
+    environment:
+      KAFKA_CLUSTERS_0_NAME: fraudanalytics
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+      KAFKA_CLUSTERS_0_READONLY: "true"
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_NAME: debezium
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_ADDRESS: http://kafka-connect:8083
+    depends_on:
+      kafka: {condition: service_healthy}
+      kafka-connect: {condition: service_healthy}
+    ports: ["127.0.0.1:8090:8080"]
+    networks: [fraudanalytics]
+    healthcheck: {test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health >/dev/null"], interval: 15s, timeout: 5s, retries: 10, start_period: 30s}
+    deploy: {resources: {limits: {cpus: "0.5", memory: 512m}}}
 
   spark-master:
     build: {context: ., dockerfile: infrastructure/spark/Dockerfile}
