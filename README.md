@@ -27,6 +27,77 @@ Les fichiers `transactions.csv`, `cards.csv`, `users.csv`, `mcc_codes.json` et `
 
 Pour limiter la consommation mémoire et disque, exécuter `python scripts/prepare_dataset.py`. Le script traite `transactions.csv` (ou `transactions_data.csv` selon le nom local) par chunks de 100 000 lignes et conserve les transactions datées du 01/01/2015 ou après. Il produit `data/prepared/transactions.csv` et les labels correspondants dans `data/prepared/train_fraud_labels.json`, sans modifier les originaux, supprimer les transactions non labellisées ni filtrer les montants négatifs. Les notebooks EDA doivent pointer vers ces deux sorties. Les transactions 2015–2018 sont réservées au batch et celles de 2019 au streaming.
 
+## Infrastructure Spark locale
+
+Le calcul PySpark s’exécute exclusivement dans Docker : aucune installation locale de Java, Spark ou PySpark n’est requise sous Windows. La première infrastructure active comprend uniquement `spark-master`, `spark-worker` et `jupyter`. Kafka, MinIO, Delta Lake, Airflow et les autres services ne sont pas configurés à ce stade.
+
+Les trois conteneurs utilisent Python 3.11, Java 17 et Spark/PySpark 3.5.9. Le worker dispose de 2 CPU et 3 Go de RAM maximum ; le master de 1 CPU et 1 Go ; Jupyter de 2 CPU et 3 Go. Ces limites sont adaptées à des ordinateurs étudiants.
+
+### Démarrage
+
+```powershell
+Copy-Item .env.example .env
+# Remplacer JUPYTER_TOKEN dans .env par un token local.
+docker compose build
+docker compose up -d
+```
+
+Ouvrir `http://localhost:8888/lab` et utiliser le token défini dans `.env`. Les interfaces Spark sont disponibles uniquement sur localhost : master `http://localhost:8080`, worker `http://localhost:8081`.
+
+### Vérification
+
+```powershell
+docker compose ps
+docker compose logs --tail=100 spark-master spark-worker jupyter
+docker compose exec jupyter python --version
+docker compose exec jupyter python -c "import pyspark; print(pyspark.__version__)"
+```
+
+Exécuter `notebooks/00_spark_setup.ipynb` dans JupyterLab. Le notebook crée une `SparkSession` vers `spark://spark-master:7077`, lance un calcul distribué et lit un échantillon de `data/prepared/transactions.csv`. Le worker doit apparaître dans l’UI du master et dans l’onglet Executors pendant le calcul.
+
+### Arrêt
+
+```powershell
+docker compose stop
+docker compose down
+```
+
+Les montages de `data/` sont en lecture seule et `notebooks/` est monté en écriture. `docker compose down` ne supprime pas les datasets locaux.
+
+## Infrastructure Docker complète
+
+Le calcul Spark s’exécute exclusivement dans Docker, sans installation locale de Java, Spark ou PySpark. JupyterLab n’est pas utilisé. Les profils disponibles sont `compute`, `storage`, `ingestion`, `mlops`, `bi` et `monitoring`.
+
+Les versions et compatibilités sont documentées dans `docs/infrastructure-versions.md`. PostgreSQL utilise des bases séparées pour FraudAnalytics, MLflow, Airflow et Superset. Kafka fonctionne en KRaft mono-nœud ; Airflow utilise LocalExecutor sans Redis.
+
+MinIO Server et MinIO Client sont construits localement depuis des tags précis des dépôts GitHub officiels, car les références Docker Hub `minio/minio` et `minio/mc` ne sont plus utilisées. Le service `minio-init` conserve la création idempotente des buckets `bronze`, `silver`, `gold` et `mlartifacts`. L’endpoint S3 reste `http://minio:9000`, compatible avec Spark S3A, Delta Lake et MLflow.
+
+### Démarrage progressif
+
+```powershell
+Copy-Item .env.example .env
+# Remplacer les valeurs change_me dans .env.
+docker compose --profile storage --profile compute up -d --build
+docker compose --profile storage --profile ingestion up -d
+docker compose --profile storage --profile compute --profile mlops up -d
+docker compose --profile storage --profile bi up -d
+docker compose --profile monitoring up -d
+```
+
+Interfaces localhost : Spark master `8080`, Spark worker `8081`, Kafka Connect `8083`, MLflow `5000`, Airflow `8088`, Superset `8089`, Prometheus `9090`, Grafana `3000` et MinIO console `9001`.
+
+### Vérification et arrêt
+
+```powershell
+docker compose --profile storage --profile compute ps
+docker compose --profile storage --profile compute logs --tail=100 spark-master spark-worker
+.\tests\smoke\check_services.ps1
+docker compose --profile storage --profile compute --profile ingestion --profile mlops --profile bi --profile monitoring stop
+docker compose --profile storage --profile compute --profile ingestion --profile mlops --profile bi --profile monitoring down
+```
+
+`data/` est toujours monté en lecture seule. Les volumes nommés persistent après `down`. La validation statique Compose a été effectuée ; les healthchecks et smoke tests réels restent à exécuter après démarrage progressif des profils.
+
 ## Structure
 
 Les dossiers sont séparés par responsabilité : infrastructure, ingestion, traitements médaillon, qualité, OLAP, machine learning, orchestration, dashboards, monitoring, gouvernance, tests et documentation. Les répertoires sont initialisés avec `.gitkeep` jusqu’à l’implémentation des composants.

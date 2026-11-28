@@ -1,0 +1,10 @@
+startDelaySeconds: 10
+lowercaseOutputName: true
+lowercaseOutputLabelNames: true
+rules:
+  - pattern: kafka.server<type=(.+), name=(.+)PerSec\\w*><>Count
+    name: kafka_server_$1_$2_total
+  - pattern: kafka.server<type=(.+), name=(.+)><>(Count|Value)
+    name: kafka_server_$1_$2
+  - pattern: kafka.network<type=(.+), name=(.+)><>(Count|Value)
+    name: kafka_network_$1_$2

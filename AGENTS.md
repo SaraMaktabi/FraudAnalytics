@@ -29,3 +29,23 @@ Les transactions 2015–2018 constituent le périmètre batch et celles de 2019 
 ## Validation attendue
 
 Avant une revue : tests automatisés, contrôles de qualité, vérification de configuration sans secrets et documentation de l’impact sur les couches concernées.
+
+## Infrastructure Docker
+
+- L’exécution Spark, Java et PySpark est exclusivement conteneurisée.
+- `docker-compose.yml` utilise uniquement les profils `compute`, `storage`, `ingestion`, `mlops`, `bi` et `monitoring`.
+- Ne jamais utiliser de tag `latest`, ni démarrer tous les profils par défaut.
+- Les montages `data/` sont en lecture seule ; les datasets ne sont jamais modifiés par l’infrastructure.
+- Les secrets et mots de passe locaux résident dans `.env`, jamais dans Git.
+- Airflow utilise `LocalExecutor` et lance les futurs jobs PySpark avec `spark-submit --master spark://spark-master:7077 --deploy-mode client`.
+- Toute modification de version d’image ou de connecteur doit être reportée dans `docs/infrastructure-versions.md` et validée par `docker compose config`.
+
+## Infrastructure Docker
+
+- L’exécution Spark, Java et PySpark est exclusivement conteneurisée.
+- `docker-compose.yml` utilise uniquement les profils `compute`, `storage`, `ingestion`, `mlops`, `bi` et `monitoring`.
+- Ne jamais utiliser de tag `latest`, ni démarrer tous les profils par défaut.
+- Les montages `data/` sont en lecture seule ; les datasets ne sont jamais modifiés par l’infrastructure.
+- Les secrets et mots de passe locaux résident dans `.env`, jamais dans Git.
+- Airflow utilise `LocalExecutor` et lance les futurs jobs PySpark avec `spark-submit --master spark://spark-master:7077 --deploy-mode client`.
+- Toute modification de version d’image ou de connecteur doit être reportée dans `docs/infrastructure-versions.md` et validée par `docker compose config`.
