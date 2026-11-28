@@ -12,6 +12,8 @@ import re
 import sqlite3
 from collections import Counter
 from pathlib import Path
+import csv
+import ijson
 
 import pandas as pd
 
@@ -86,37 +88,42 @@ def prepare_transactions(source: Path, output: Path, index: sqlite3.Connection) 
     return stats
 
 
-def prepare_labels(source: Path, output: Path, index: sqlite3.Connection) -> Counter:
+def prepare_labels(
+    source: Path,
+    output: Path,
+    index: sqlite3.Connection
+) -> Counter:
+
     if not source.exists():
         raise FileNotFoundError(source)
-    counts: Counter = Counter()
-    output.unlink(missing_ok=True)
+
+    counts = Counter()
     output.parent.mkdir(parents=True, exist_ok=True)
-    first = True
-    carry = b""
-    with source.open("rb") as input_file, output.open("wb") as output_file:
-        output_file.write(b'{"target": {')
-        for block in iter(lambda: input_file.read(4 * 1024 * 1024), b""):
-            data = carry + block
-            previous_carry_length = len(carry)
-            matches = list(LABEL_PATTERN.finditer(data))
-            if block:
-                carry = data[max(0, len(data) - 128) :]
-            for match in matches:
-                if match.end() <= previous_carry_length:
-                    continue
-                transaction_id = match.group(1).decode("ascii")
-                label = match.group(2).decode("ascii")
-                exists = index.execute(
-                    "SELECT 1 FROM retained_ids WHERE transaction_id = ?", (transaction_id,)
-                ).fetchone()
-                if exists:
-                    if not first:
-                        output_file.write(b", ")
-                    output_file.write(json.dumps(transaction_id).encode() + b": " + json.dumps(label).encode())
-                    first = False
-                    counts[label] += 1
-        output_file.write(b"}}\n")
+
+    with source.open("rb") as input_file, \
+         output.open("w", newline="", encoding="utf-8") as output_file:
+
+        writer = csv.writer(output_file)
+        writer.writerow(["transaction_id", "is_fraud"])
+
+        for transaction_id, label in ijson.kvitems(input_file, "target"):
+
+            if label not in ("Yes", "No"):
+                raise ValueError(f"Label invalide : {label}")
+
+            exists = index.execute(
+                "SELECT 1 FROM retained_ids WHERE transaction_id = ?",
+                (transaction_id,)
+            ).fetchone()
+
+            if exists:
+                writer.writerow([
+                    transaction_id,
+                    1 if label == "Yes" else 0
+                ])
+
+                counts[label] += 1
+
     return counts
 
 
@@ -134,7 +141,7 @@ def main() -> None:
     index = create_id_index(index_path)
     try:
         stats = prepare_transactions(transactions, output_dir / "transactions.csv", index)
-        label_counts = prepare_labels(args.labels, output_dir / "train_fraud_labels.json", index)
+        label_counts = prepare_labels(args.labels, output_dir / "train_fraud_labels.csv",index )
     finally:
         index.close()
         index_path.unlink(missing_ok=True)
