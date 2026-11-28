@@ -121,7 +121,10 @@ services:
     profiles: [compute, mlops]
     hostname: spark-master
     command: ["bash", "-lc", "exec /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master --host spark-master --port 7077 --webui-port 8080"]
-    environment: {SPARK_NO_DAEMONIZE: "true"}
+    environment:
+      SPARK_NO_DAEMONIZE: "true"
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-change_me_minio}
     ports: ["127.0.0.1:${SPARK_MASTER_UI_PORT:-8080}:8080"]
     volumes:
       - ./data:/opt/project/data:ro
@@ -129,6 +132,7 @@ services:
       - ./processing:/opt/project/processing:ro
       - ./tests:/opt/project/tests:ro
       - ./infrastructure/spark/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+      - ./ingestion:/opt/project/ingestion:ro
     networks: [fraudanalytics]
     healthcheck: {test: ["CMD-SHELL", "curl -fsS http://localhost:8080/ >/dev/null && curl -fsS http://localhost:8080/json/ >/dev/null"], interval: 10s, timeout: 5s, retries: 15, start_period: 30s}
     deploy: {resources: {limits: {cpus: "1.0", memory: 1g}}}
@@ -141,6 +145,8 @@ services:
     environment:
       SPARK_WORKER_CORES: ${SPARK_WORKER_CORES:-2}
       SPARK_WORKER_MEMORY: ${SPARK_WORKER_MEMORY:-2g}
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-change_me_minio}
     depends_on: {spark-master: {condition: service_healthy}}
     ports: ["127.0.0.1:${SPARK_WORKER_UI_PORT:-8081}:8081"]
     volumes:
@@ -149,6 +155,7 @@ services:
       - ./processing:/opt/project/processing:ro
       - ./tests:/opt/project/tests:ro
       - ./infrastructure/spark/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+      - ./ingestion:/opt/project/ingestion:ro
     networks: [fraudanalytics]
     healthcheck: {test: ["CMD-SHELL", "curl -fsS http://localhost:8081/ >/dev/null"], interval: 10s, timeout: 5s, retries: 15, start_period: 30s}
     deploy: {resources: {limits: {cpus: "2.0", memory: 3g}}}
