@@ -139,6 +139,30 @@ def ingest_labels(spark: SparkSession):
     write_delta(labels_batch, "labels_batch")
 
 
+def ingest_labels_stream(spark: SparkSession):
+    print("\n========== INGESTION LABELS STREAM ==========")
+    labels = read_csv(spark, LABELS_PATH, LABELS_SCHEMA)
+    transactions_stream = (
+        spark.read
+        .format("delta")
+        .load(f"{BRONZE_ROOT}/transactions_stream")
+        .select("id")
+    )
+    labels_stream = (
+        labels
+        .join(
+            transactions_stream,
+            labels.transaction_id == transactions_stream.id,
+            "left_semi",
+        )
+        .select("transaction_id", "is_fraud")
+        .withColumn("_ingested_at", F.current_timestamp())
+        .withColumn("_ingestion_type", F.lit("batch"))
+        .withColumn("_source_file", F.lit(LABELS_PATH))
+    )
+    write_delta(labels_stream, "labels_stream")
+
+
 # ==========================================================
 # Ingestions disponibles
 # ==========================================================
@@ -149,7 +173,12 @@ INGESTIONS = {
     "users": ingest_users,
     "transactions": ingest_transactions,
     "labels": ingest_labels,
+    "labels_stream": ingest_labels_stream,
 }
+
+ALL_INGESTIONS = tuple(
+    name for name in INGESTIONS if name != "labels_stream"
+)
 
 
 # ==========================================================
@@ -179,8 +208,8 @@ def main():
     try:
 
         if args.dataset == "all":
-            for ingestion in INGESTIONS.values():
-                ingestion(spark)
+            for name in ALL_INGESTIONS:
+                INGESTIONS[name](spark)
         else:
             INGESTIONS[args.dataset](spark)
 

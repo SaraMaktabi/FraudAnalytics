@@ -70,6 +70,26 @@ Le calcul Spark s’exécute exclusivement dans Docker, sans installation locale
 
 Les versions et compatibilités sont documentées dans `docs/infrastructure-versions.md`. PostgreSQL utilise des bases séparées pour FraudAnalytics, MLflow, Airflow et Superset. Kafka fonctionne en KRaft mono-nœud ; Airflow utilise LocalExecutor sans Redis.
 
+Le cache Ivy des dépendances Java Spark est conservé dans le volume Docker nommé `spark_ivy_cache`, monté sur `/root/.ivy2` par le Master et le Worker. Spark utilise le dépôt Maven officiel `repo.maven.apache.org` afin d'éviter de retélécharger les JARs après une recréation des conteneurs.
+
+### Couche Silver finalisée
+
+La couche Silver contient les référentiels nettoyés et pseudonymisés (`mcc`, `users`, `cards`), les transactions historiques (`transactions_batch`), les transactions 2019 (`transactions_stream`) et les labels (`labels_batch`, `labels_stream`). Les identifiants clients et cartes sont pseudonymisés par HMAC-SHA256 avec séparation de domaine ; la clé reste dans `.env` et n'est jamais persistée dans les tables.
+
+Les traitements Silver sont validés par Great Expectations 1.3.2. Les résultats PASS et FAIL peuvent être persistés dans `s3a://silver/_quality/validation_results` avec leur durée, leur statut et les règles échouées, sans données métier individuelles. La persistance est désactivée par défaut dans les tests et activée par les jobs Silver.
+
+Commandes principales :
+
+```powershell
+docker compose exec -T spark-master /opt/spark/bin/spark-submit --conf spark.driver.host=spark-master /opt/project/scripts/validate_silver.py
+docker compose exec -T spark-master /opt/spark/bin/spark-submit --conf spark.driver.host=spark-master /opt/project/processing/silver/process_references.py
+docker compose exec -T spark-master /opt/spark/bin/spark-submit --conf spark.driver.host=spark-master /opt/project/processing/silver/process_batch.py
+docker compose exec -T spark-master /opt/spark/bin/spark-submit --conf spark.driver.host=spark-master /opt/project/processing/silver/process_stream.py --mode available
+docker compose exec -T spark-master /opt/spark/bin/spark-submit --conf spark.driver.host=spark-master /opt/project/processing/silver/process_labels.py --branch all
+```
+
+Le streaming Silver utilise un checkpoint distinct et un MERGE idempotent avec insertion uniquement ; un conflit de valeurs métier bloque l'écriture. Les résultats finaux validés sont : 6 734 248 transactions, 4 512 208 labels, 7 798 fraudes et 4 504 410 non-fraudes. Les transactions sans label représentent 2 222 040 lignes.
+
 MinIO Server et MinIO Client sont construits localement depuis des tags précis des dépôts GitHub officiels, car les références Docker Hub `minio/minio` et `minio/mc` ne sont plus utilisées. Le service `minio-init` conserve la création idempotente des buckets `bronze`, `silver`, `gold` et `mlartifacts`. L’endpoint S3 reste `http://minio:9000`, compatible avec Spark S3A, Delta Lake et MLflow.
 
 ### Démarrage progressif
