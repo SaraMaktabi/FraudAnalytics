@@ -1,0 +1,154 @@
+"""Évaluation finale du modèle sélectionné sur les transactions 2019."""
+
+from __future__ import annotations
+
+import json
+import sys
+import time
+
+sys.path.insert(0, "/opt/project")
+
+import mlflow
+from delta.tables import DeltaTable
+from pyspark import StorageLevel
+from pyspark.ml.pipeline import PipelineModel
+from pyspark.sql import SparkSession
+
+from machine_learning.features.build_features import FEATURE_COLUMNS
+from machine_learning.training.evaluate import evaluate_predictions
+from machine_learning.training.prepare_data import (
+    FEATURES_PATH,
+    cast_numeric_features,
+    temporal_split,
+)
+
+
+TRACKING_URI = "http://mlflow:5000"
+EXPERIMENT_NAME = "FraudAnalytics-FraudDetection-v2"
+SELECTION_RUN_ID = "7295d698bf8e4e0dbb10ca5620c1a0ff"
+EXPECTED_TOTAL = 777339
+EXPECTED_FRAUD = 1360
+EXPECTED_NON_FRAUD = 775979
+
+
+def main():
+    started = time.monotonic()
+    print("FINAL_EVALUATION_STARTED", flush=True)
+
+    spark = (
+        SparkSession.builder
+        .appName("FraudAnalytics-FinalEvaluation-2019")
+        .getOrCreate()
+    )
+    spark.sparkContext.setLogLevel("WARN")
+
+    try:
+        mlflow.set_tracking_uri(TRACKING_URI)
+        client = mlflow.MlflowClient(TRACKING_URI)
+        experiment = client.get_experiment_by_name(EXPERIMENT_NAME)
+        if experiment is None:
+            raise RuntimeError(f"Experiment not found: {EXPERIMENT_NAME}")
+
+        selection = client.get_run(SELECTION_RUN_ID)
+        selection_params = selection.data.params
+        if selection_params.get("selected_model") != "random_forest":
+            raise RuntimeError("Selection run does not select random_forest")
+        if selection_params.get("random_forest_run_id") != "36384c74569548959dbaa88842f4fc4b":
+            raise RuntimeError("Unexpected Random Forest source run")
+        if selection_params.get("selected_threshold") != "0.7":
+            raise RuntimeError("Unexpected selected threshold")
+        if selection_params.get("delta_version") != "0":
+            raise RuntimeError("Unexpected Delta version")
+
+        source_run_id = selection_params["random_forest_run_id"]
+        source_run = client.get_run(source_run_id)
+        model_uri = source_run.data.params.get("model_uri")
+        if not model_uri:
+            raise RuntimeError("Missing model_uri in source run")
+        selected_uri = selection_params.get("selected_model_uri")
+        if selected_uri and selected_uri != model_uri:
+            raise RuntimeError("Selection model_uri differs from source model_uri")
+
+        model = PipelineModel.load(model_uri)
+        print(f"MODEL_LOADED model_uri={model_uri}", flush=True)
+
+        current_version = (
+            DeltaTable.forPath(spark, FEATURES_PATH)
+            .history(1)
+            .select("version")
+            .first()["version"]
+        )
+        if current_version != 0:
+            raise RuntimeError(f"Unexpected current Delta version: {current_version}")
+
+        features = (
+            spark.read.format("delta")
+            .option("versionAsOf", 0)
+            .load(FEATURES_PATH)
+        )
+        _, _, test = temporal_split(features)
+        test = cast_numeric_features(test).select(
+            *FEATURE_COLUMNS,
+            "is_fraud",
+        )
+
+        evaluation_started = time.monotonic()
+        print("PREDICTION_STARTED", flush=True)
+        predictions = (
+            model.transform(test)
+            .select("is_fraud", "probability")
+            .persist(StorageLevel.DISK_ONLY)
+        )
+        metrics = evaluate_predictions(predictions, threshold=0.70)
+        predictions.unpersist()
+
+        total = metrics["evaluated_transactions"]
+        fraud = metrics["tp"] + metrics["fn"]
+        non_fraud = metrics["tn"] + metrics["fp"]
+        if (total, fraud, non_fraud) != (
+            EXPECTED_TOTAL,
+            EXPECTED_FRAUD,
+            EXPECTED_NON_FRAUD,
+        ):
+            raise RuntimeError(
+                f"Unexpected test counts: total={total}, fraud={fraud}, "
+                f"non_fraud={non_fraud}"
+            )
+
+        evaluation_duration = time.monotonic() - evaluation_started
+        confusion = {
+            key: metrics[key]
+            for key in ("tp", "tn", "fp", "fn")
+        }
+        with mlflow.start_run(
+            experiment_id=experiment.experiment_id,
+            run_name="final_evaluation_2019",
+        ) as run:
+            print(f"MLFLOW_RUN_STARTED run_id={run.info.run_id}", flush=True)
+            mlflow.log_params({
+                "source_model_run_id": source_run_id,
+                "selection_run_id": SELECTION_RUN_ID,
+                "model_uri": model_uri,
+                "delta_version": 0,
+                "threshold": 0.70,
+                "test_period": "2019",
+            })
+            mlflow.log_metrics({
+                f"test_{key}": float(value)
+                for key, value in metrics.items()
+            })
+            mlflow.log_metric("evaluation_duration_seconds", evaluation_duration)
+            mlflow.log_dict(confusion, "test_confusion_matrix.json")
+
+            print("PREDICTION_FINISHED", flush=True)
+            print(json.dumps(metrics), flush=True)
+            print(f"FINAL_EVALUATION_DURATION {evaluation_duration:.2f}s", flush=True)
+            print(f"FINAL_EVALUATION_RUN_ID {run.info.run_id}", flush=True)
+
+        print(f"TOTAL_DURATION {time.monotonic() - started:.2f}s", flush=True)
+    finally:
+        spark.stop()
+
+
+if __name__ == "__main__":
+    main()

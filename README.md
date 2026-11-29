@@ -149,3 +149,24 @@ Les dossiers sont séparés par responsabilité : infrastructure, ingestion, tra
 Cette version initialise uniquement le squelette du projet. Les dépendances, services Docker, pipelines et logiques métier seront ajoutés progressivement après validation de l’architecture.
 
 
+### Phase Machine Learning finalisée
+
+Le vecteur ML utilise exactement 16 features comportementales : `amount_feature`, `amount_abs`, `transaction_hour`, `transaction_day_of_week`, `is_weekend`, `is_night`, `client_txn_count_before`, `client_amount_sum_before`, `client_avg_amount_before`, `client_txn_count_24h`, `card_txn_count_24h`, `merchant_txn_count_before`, `merchant_amount_sum_before`, `merchant_avg_amount_before`, `mcc_txn_count_24h` et `errors_present`.
+
+Les historiques sont calculés sur toutes les transactions, y compris celles sans label, avec uniquement les événements strictement antérieurs. Les transactions de même timestamp sont exclues de leur propre historique et `is_fraud` n'est jamais utilisé pour construire les features. Les identifiants et métadonnées restent disponibles pour la traçabilité mais ne sont pas inclus dans le vecteur ML.
+
+La séparation temporelle est fixe : Train 2015–2017, Validation 2018 et Test 2019. Les lignes sans label sont exclues de l'apprentissage supervisé mais conservées pour l'inférence. Les poids de classes sont calculés exclusivement sur Train, sans SMOTE ni autre rééquilibrage par échantillonnage.
+
+Deux modèles ont été entraînés avec le même protocole : Logistic Regression (`maxIter=30`, `regParam=0.01`, `elasticNetParam=0.0`, `standardization=true`) et Random Forest (`numTrees=20`, `maxDepth=5`, `maxBins=32`, `minInstancesPerNode=10`, `featureSubsetStrategy=sqrt`, `impurity=gini`, `subsamplingRate=1.0`, `seed=42`). La comparaison de validation a retenu Random Forest et le seuil 0.70 selon la PR-AUC puis le meilleur F1 parmi les seuils testés.
+
+Les runs sont suivis dans MLflow, tandis que les `PipelineModel` Spark sont sauvegardés nativement dans MinIO sous `s3a://mlartifacts/spark-models/{run_id}/model`. Ce découplage évite les incompatibilités de publication MLflow Spark et conserve un format directement rechargeable par Spark. Les features sont lues à la version Delta 0.
+
+L'inférence batch écrit `s3a://gold/fraud_predictions`, partitionné par `year`, conserve les labels NULL et produit 221771 alertes au seuil 0.70. La matrice Test 2019 est TP=65, TN=772542, FP=3437 et FN=1295. Les scores sont des sorties de classification utilisées pour la décision et ne sont pas des probabilités calibrées. Le pipeline actuel est batch, non temps réel.
+
+Validation légère finale, en lecture seule et dans une seule application Spark :
+
+```powershell
+docker compose exec -T spark-master /opt/spark/bin/spark-submit --conf spark.driver.host=spark-master /opt/project/scripts/validate_ml.py
+```
+
+Cette validation vérifie les deux tables Delta, les volumes, les labels, les scores, le seuil, les métadonnées, le partitionnement, les runs MLflow et la présence des modèles natifs dans MinIO, sans réentraîner ni recalculer les prédictions.

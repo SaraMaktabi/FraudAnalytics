@@ -21,6 +21,7 @@ RUN apt-get update \
     && python -m pip install --no-cache-dir --upgrade \
        "pyspark==${SPARK_VERSION}" "delta-spark==3.2.0" \
        "great-expectations==1.3.2" "psycopg2-binary==2.9.9" \
+       "mlflow==2.17.2" "boto3==1.35.76" \
     && python --version \
     && java -version \
     && "$SPARK_HOME/bin/spark-submit" --version

@@ -143,6 +143,7 @@ services:
       SPARK_NO_DAEMONIZE: "true"
       AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
       AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-change_me_minio}
+      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
       PSEUDONYMIZATION_KEY: ${PSEUDONYMIZATION_KEY:?Set PSEUDONYMIZATION_KEY in .env}
       GX_ANALYTICS_ENABLED: "false"
     ports: ["127.0.0.1:${SPARK_MASTER_UI_PORT:-8080}:8080"]
@@ -150,6 +151,7 @@ services:
       - ./data:/opt/project/data:ro
       - ./scripts:/opt/project/scripts:ro
       - ./processing:/opt/project/processing:ro
+      - ./machine_learning:/opt/project/machine_learning:ro
       - ./quality:/opt/project/quality:ro
       - ./tests:/opt/project/tests:ro
       - ./infrastructure/spark/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
@@ -157,7 +159,7 @@ services:
       - spark_ivy_cache:/root/.ivy2
     networks: [fraudanalytics]
     healthcheck: {test: ["CMD-SHELL", "curl -fsS http://localhost:8080/ >/dev/null && curl -fsS http://localhost:8080/json/ >/dev/null"], interval: 10s, timeout: 5s, retries: 15, start_period: 30s}
-    deploy: {resources: {limits: {cpus: "1.0", memory: 1g}}}
+    deploy: {resources: {limits: {cpus: "1.0", memory: 2g}}}
 
   spark-worker:
     image: fraudanalytics-spark:3.5.9-py311-java17
@@ -169,6 +171,7 @@ services:
       SPARK_WORKER_MEMORY: ${SPARK_WORKER_MEMORY:-2g}
       AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
       AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-change_me_minio}
+      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
       GX_ANALYTICS_ENABLED: "false"
     depends_on: {spark-master: {condition: service_healthy}}
     ports: ["127.0.0.1:${SPARK_WORKER_UI_PORT:-8081}:8081"]
@@ -176,6 +179,7 @@ services:
       - ./data:/opt/project/data:ro
       - ./scripts:/opt/project/scripts:ro
       - ./processing:/opt/project/processing:ro
+      - ./machine_learning:/opt/project/machine_learning:ro
       - ./quality:/opt/project/quality:ro
       - ./tests:/opt/project/tests:ro
       - ./infrastructure/spark/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
@@ -189,7 +193,7 @@ services:
     build: {context: ., dockerfile: infrastructure/mlflow/Dockerfile}
     image: fraudanalytics-mlflow:2.17.2-py310-psycopg2
     profiles: [mlops]
-    command: ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000", "--backend-store-uri", "postgresql+psycopg2://${MLFLOW_DB_USER:-mlflow_user}:${MLFLOW_DB_PASSWORD:-change_me_mlflow}@postgres:5432/mlflow", "--artifacts-destination", "s3://${MLFLOW_S3_BUCKET:-mlartifacts}"]
+    command: ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000", "--backend-store-uri", "postgresql+psycopg2://${MLFLOW_DB_USER:-mlflow_user}:${MLFLOW_DB_PASSWORD:-change_me_mlflow}@postgres:5432/mlflow", "--artifacts-destination", "s3://${MLFLOW_S3_BUCKET:-mlartifacts}", "--default-artifact-root", "s3://${MLFLOW_S3_BUCKET:-mlartifacts}", "--no-serve-artifacts"]
     environment:
       AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
       AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-change_me_minio}
