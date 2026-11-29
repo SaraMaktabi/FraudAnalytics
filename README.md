@@ -90,6 +90,28 @@ docker compose exec -T spark-master /opt/spark/bin/spark-submit --conf spark.dri
 
 Le streaming Silver utilise un checkpoint distinct et un MERGE idempotent avec insertion uniquement ; un conflit de valeurs métier bloque l'écriture. Les résultats finaux validés sont : 6 734 248 transactions, 4 512 208 labels, 7 798 fraudes et 4 504 410 non-fraudes. Les transactions sans label représentent 2 222 040 lignes.
 
+### Couche Gold finalisée
+
+Gold suit un modèle dimensionnel en étoile. `fact_transactions` est à la granularité d'une transaction bancaire unique, identifiée par `transaction_id`, et conserve le montant signé, la date, les références pseudonymisées, l'origine batch/streaming et le statut de fraude éventuellement NULL.
+
+Les dimensions sont : `dim_date` (calendrier 2015–2019 et clés temporelles), `dim_customer` (clients pseudonymisés), `dim_card` (cartes pseudonymisées et propriétaire) et `dim_mcc` (référentiel marchand). La réconciliation Lambda assemble les branches `transactions_batch` et `transactions_stream` par `unionByName`, sans supprimer les transactions non labellisées.
+
+L'alimentation incrémentale de `fact_transactions` utilise un MERGE Delta idempotent. Les transactions déjà présentes ne sont pas réécrites ; une seule transition de label NULL vers 0 ou 1 est autorisée. Les conflits de valeurs métier ou entre labels connus bloquent le traitement. `update_labels.py` traite les labels tardifs sans jamais insérer de transaction à partir d'un label seul. Le checkpoint Gold Streaming est `s3a://gold/_checkpoints/transactions_stream`.
+
+Le cube `cube_fraud` est construit avec Spark SQL et 16 `GROUPING SETS`, couvrant les niveaux global, annuel, trimestriel et mensuel, combinés aux regroupements métier. Les démonstrations OLAP disponibles dans `olap/queries.sql` sont le Roll-up, le Drill-down, le Slice, le Dice et le Pivot. Le cube peut être reconstruit périodiquement après une actualisation Gold des transactions ou des labels ; il n'est pas reconstruit lors d'un rejeu idempotent sans changement métier.
+
+Les KPI métier sont définis ainsi : `total_transactions` compte toutes les transactions, `total_amount` conserve la somme décimale signée, `labeled_transactions` compte les labels 0/1, `fraud_count` compte les labels 1, `non_fraud_count` les labels 0, `unknown_count` les transactions sans label et `fraud_rate_pct` mesure les fraudes uniquement parmi les transactions labellisées. Les KPI Gold validés sont 6 734 248 transactions, 288088890.21 de montant net, 4 512 208 transactions labellisées, 7 798 fraudes, 4 504 410 non-fraudes et 2 222 040 sans label.
+
+Validation légère Gold :
+
+```powershell
+docker compose exec -T spark-master /opt/spark/bin/spark-submit --conf spark.driver.host=spark-master /opt/project/scripts/validate_gold.py
+```
+
+La validation vérifie les six tables Delta, leurs volumétrie, le partitionnement de `fact_transactions`, les KPI globaux du cube et la lisibilité du checkpoint sans refaire les contrôles exhaustifs déjà validés dans Silver et Gold.
+
+Précautions Data Leakage : les labels relatifs à 2019 sont réservés à l'évaluation finale et ne doivent pas être utilisés pour entraîner ou calibrer un modèle avant cette évaluation. Les attributs clients et cartes sont des référentiels pouvant représenter un instantané postérieur aux transactions ; leur usage doit être documenté et, si nécessaire, limité à l'information disponible à la date de la transaction.
+
 MinIO Server et MinIO Client sont construits localement depuis des tags précis des dépôts GitHub officiels, car les références Docker Hub `minio/minio` et `minio/mc` ne sont plus utilisées. Le service `minio-init` conserve la création idempotente des buckets `bronze`, `silver`, `gold` et `mlartifacts`. L’endpoint S3 reste `http://minio:9000`, compatible avec Spark S3A, Delta Lake et MLflow.
 
 ### Démarrage progressif

@@ -155,7 +155,6 @@ services:
       - ./infrastructure/spark/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
       - ./ingestion:/opt/project/ingestion:ro
       - spark_ivy_cache:/root/.ivy2
-      - spark_ivy_cache:/root/.ivy2
     networks: [fraudanalytics]
     healthcheck: {test: ["CMD-SHELL", "curl -fsS http://localhost:8080/ >/dev/null && curl -fsS http://localhost:8080/json/ >/dev/null"], interval: 10s, timeout: 5s, retries: 15, start_period: 30s}
     deploy: {resources: {limits: {cpus: "1.0", memory: 1g}}}
@@ -181,7 +180,6 @@ services:
       - ./tests:/opt/project/tests:ro
       - ./infrastructure/spark/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
       - ./ingestion:/opt/project/ingestion:ro
-      - spark_ivy_cache:/root/.ivy2
       - spark_ivy_cache:/root/.ivy2
     networks: [fraudanalytics]
     healthcheck: {test: ["CMD-SHELL", "curl -fsS http://localhost:8081/ >/dev/null"], interval: 10s, timeout: 5s, retries: 15, start_period: 30s}
