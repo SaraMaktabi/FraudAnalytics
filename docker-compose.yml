@@ -146,6 +146,13 @@ services:
       MLFLOW_S3_ENDPOINT_URL: http://minio:9000
       PSEUDONYMIZATION_KEY: ${PSEUDONYMIZATION_KEY:?Set PSEUDONYMIZATION_KEY in .env}
       GX_ANALYTICS_ENABLED: "false"
+      BI_DB_NAME: ${BI_DB_NAME:-fraudanalytics_bi}
+      BI_PUBLISH_USER: ${BI_PUBLISH_USER:?Set BI_PUBLISH_USER in .env}
+      BI_PUBLISH_PASSWORD: ${BI_PUBLISH_PASSWORD:?Set BI_PUBLISH_PASSWORD in .env}
+      BI_READ_USER: ${BI_READ_USER:?Set BI_READ_USER in .env}
+      BI_READ_PASSWORD: ${BI_READ_PASSWORD:?Set BI_READ_PASSWORD in .env}
+      BI_DB_HOST: ${BI_DB_HOST:-postgres}
+      BI_DB_PORT: ${BI_DB_PORT:-5432}
     ports: ["127.0.0.1:${SPARK_MASTER_UI_PORT:-8080}:8080"]
     volumes:
       - ./data:/opt/project/data:ro
@@ -156,6 +163,7 @@ services:
       - ./tests:/opt/project/tests:ro
       - ./infrastructure/spark/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
       - ./ingestion:/opt/project/ingestion:ro
+      - ./dashboards/superset:/opt/project/dashboards/superset:ro
       - spark_ivy_cache:/root/.ivy2
     networks: [fraudanalytics]
     healthcheck: {test: ["CMD-SHELL", "curl -fsS http://localhost:8080/ >/dev/null && curl -fsS http://localhost:8080/json/ >/dev/null"], interval: 10s, timeout: 5s, retries: 15, start_period: 30s}
@@ -207,26 +215,46 @@ services:
     deploy: {resources: {limits: {cpus: "1.0", memory: 1g}}}
 
   airflow-init:
-    image: apache/airflow:2.10.5-python3.11
+    image: fraudanalytics-airflow:2.10.5-spark3.5.9
+    build: {context: ., dockerfile: infrastructure/airflow/Dockerfile}
     profiles: [mlops]
-    command: ["bash", "-c", "airflow db migrate && airflow users create --username $${AIRFLOW_ADMIN_USER} --password $${AIRFLOW_ADMIN_PASSWORD} --firstname Fraud --lastname Analytics --role Admin --email admin@fraudanalytics.local || true"]
+    user: "0:0"
+    command: ["bash", "-c", "chown -R 50000:0 /opt/airflow/logs /home/airflow/.ivy2 && chmod -R g+rwX,o-rwx /opt/airflow/logs /home/airflow/.ivy2 && airflow db migrate && (airflow pools get fraudanalytics_spark >/dev/null 2>&1 || airflow pools set fraudanalytics_spark 1 'FraudAnalytics Spark applications') && (airflow users create --username $${AIRFLOW_ADMIN_USER} --password $${AIRFLOW_ADMIN_PASSWORD} --firstname Fraud --lastname Analytics --role Admin --email admin@fraudanalytics.local || true)"]
     environment: &airflow-env
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_DB_USER:-airflow_user}:${AIRFLOW_DB_PASSWORD:-change_me_airflow}@postgres:5432/airflow
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "false"
+      AIRFLOW_CONN_SPARK_DEFAULT: '{"conn_type":"spark","host":"spark://spark-master","port":7077,"extra":"{\"deploy-mode\":\"client\"}"}'
+      PYTHONPATH: /opt/project
+      SPARK_HOME: /opt/spark
+      SPARK_DRIVER_HOST: airflow-scheduler
+      SPARK_DRIVER_BIND_ADDRESS: 0.0.0.0
+      PYSPARK_PYTHON: /usr/local/bin/python
+      PYSPARK_DRIVER_PYTHON: /usr/local/bin/python
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-change_me_minio}
+      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
+      PSEUDONYMIZATION_KEY: ${PSEUDONYMIZATION_KEY:?Set PSEUDONYMIZATION_KEY in .env}
+      GX_ANALYTICS_ENABLED: "false"
       AIRFLOW_ADMIN_USER: ${AIRFLOW_ADMIN_USER:?Set AIRFLOW_ADMIN_USER in .env}
       AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:?Set AIRFLOW_ADMIN_PASSWORD in .env}
     volumes:
+      - airflow_logs:/opt/airflow/logs
+      - spark_ivy_cache:/home/airflow/.ivy2
       - ./orchestration/dags:/opt/airflow/dags
       - ./scripts:/opt/project/scripts:ro
       - ./processing:/opt/project/processing:ro
+      - ./ingestion:/opt/project/ingestion:ro
+      - ./machine_learning:/opt/project/machine_learning:ro
+      - ./quality:/opt/project/quality:ro
       - ./data:/opt/project/data:ro
     depends_on: {postgres: {condition: service_healthy}}
     networks: [fraudanalytics]
 
   airflow-scheduler:
-    image: apache/airflow:2.10.5-python3.11
+    image: fraudanalytics-airflow:2.10.5-spark3.5.9
+    build: {context: ., dockerfile: infrastructure/airflow/Dockerfile}
     profiles: [mlops]
     environment: *airflow-env
     command: scheduler
@@ -234,25 +262,36 @@ services:
       airflow-init: {condition: service_completed_successfully}
       spark-master: {condition: service_healthy}
     volumes:
+      - airflow_logs:/opt/airflow/logs
       - ./orchestration/dags:/opt/airflow/dags
       - ./scripts:/opt/project/scripts:ro
       - ./processing:/opt/project/processing:ro
+      - ./ingestion:/opt/project/ingestion:ro
+      - ./machine_learning:/opt/project/machine_learning:ro
+      - ./quality:/opt/project/quality:ro
       - ./data:/opt/project/data:ro
+      - ./dashboards/superset:/opt/project/dashboards/superset:ro
+      - spark_ivy_cache:/home/airflow/.ivy2
     networks: [fraudanalytics]
     healthcheck: {test: ["CMD-SHELL", "airflow jobs check --job-type SchedulerJob --local >/dev/null"], interval: 30s, timeout: 10s, retries: 5, start_period: 45s}
-    deploy: {resources: {limits: {cpus: "1.0", memory: 1g}}}
+    deploy: {resources: {limits: {cpus: "1.0", memory: 2g}}}
 
   airflow-webserver:
-    image: apache/airflow:2.10.5-python3.11
+    image: fraudanalytics-airflow:2.10.5-spark3.5.9
+    build: {context: ., dockerfile: infrastructure/airflow/Dockerfile}
     profiles: [mlops]
     environment: *airflow-env
     command: webserver
     depends_on: {airflow-init: {condition: service_completed_successfully}}
     ports: ["127.0.0.1:${AIRFLOW_PORT:-8088}:8080"]
     volumes:
+      - airflow_logs:/opt/airflow/logs
       - ./orchestration/dags:/opt/airflow/dags
       - ./scripts:/opt/project/scripts:ro
       - ./processing:/opt/project/processing:ro
+      - ./ingestion:/opt/project/ingestion:ro
+      - ./machine_learning:/opt/project/machine_learning:ro
+      - ./quality:/opt/project/quality:ro
       - ./data:/opt/project/data:ro
     networks: [fraudanalytics]
     healthcheck: {test: ["CMD-SHELL", "curl -fsS http://localhost:8080/health >/dev/null"], interval: 15s, timeout: 5s, retries: 10, start_period: 45s}
@@ -318,6 +357,7 @@ networks:
   fraudanalytics: {name: fraudanalytics, driver: bridge}
 
 volumes:
+  airflow_logs:
   postgres_data:
   minio_data:
   kafka_data:

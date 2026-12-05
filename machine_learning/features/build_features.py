@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 import time
+import argparse
 
 sys.path.insert(0, "/opt/project")
 
@@ -89,16 +90,35 @@ def build_features(fact: DataFrame) -> DataFrame:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source-path", default=FACT_PATH)
+    parser.add_argument("--source-delta-version", type=int, default=None)
+    parser.add_argument("--destination", "--features-path", dest="destination", default=FEATURES_PATH)
+    parser.add_argument("--reuse-existing", action="store_true")
+    args = parser.parse_args()
+
     start = time.monotonic()
     spark = SparkSession.builder.appName("FraudAnalytics-ML-Features").getOrCreate()
     spark.sparkContext.setLogLevel("WARN")
     try:
-        fact = spark.read.format("delta").load(FACT_PATH)
+        if args.reuse_existing:
+            existing = spark.read.format("delta").load(args.destination)
+            missing = sorted(set(FEATURE_COLUMNS) - set(existing.columns))
+            if missing:
+                raise RuntimeError(f"Features existantes incompatibles: {missing}")
+            print(f"Features réutilisées : {args.destination}", flush=True)
+            print(f"Lignes : {existing.count()}", flush=True)
+            return
+
+        source_reader = spark.read.format("delta")
+        if args.source_delta_version is not None:
+            source_reader = source_reader.option("versionAsOf", args.source_delta_version)
+        fact = source_reader.load(args.source_path)
         features = build_features(fact)
-        features.write.format("delta").mode("errorifexists").partitionBy("year").save(FEATURES_PATH)
-        print(f"Features écrites : {FEATURES_PATH}")
-        print(f"Lignes : {features.count()}")
-        print(f"Durée totale : {time.monotonic() - start:.2f} s")
+        features.write.format("delta").mode("errorifexists").partitionBy("year").save(args.destination)
+        print(f"Features écrites : {args.destination}", flush=True)
+        print(f"Lignes : {features.count()}", flush=True)
+        print(f"Durée totale : {time.monotonic() - start:.2f} s", flush=True)
     finally:
         spark.stop()
 

@@ -53,9 +53,6 @@ RUN_NAME = os.getenv(
     "logistic_regression_baseline_retry"
 )
 
-PREVIOUS_RUN_ID = "a2f71c1bcee544edb0a14d0fc78f02a6"
-
-
 def build_model(model_name):
     if model_name == "logistic_regression":
         return LogisticRegression(
@@ -109,6 +106,12 @@ def main():
         choices=["logistic_regression", "random_forest"],
         default="logistic_regression",
     )
+    parser.add_argument("--features-path", default=FEATURES_PATH)
+    parser.add_argument("--delta-version", type=int, default=None)
+    parser.add_argument("--run-name", default=None)
+    parser.add_argument("--experiment-name", default=EXPERIMENT_NAME)
+    parser.add_argument("--correlation-id", default=None)
+    parser.add_argument("--previous-run-id", default=None)
     args = parser.parse_args()
     model_name = args.model
     run_name = os.getenv(
@@ -117,6 +120,8 @@ def main():
         if model_name == "random_forest"
         else "logistic_regression_baseline_retry",
     )
+    if args.run_name:
+        run_name = args.run_name
 
     start = time.monotonic()
 
@@ -137,18 +142,19 @@ def main():
 
         mlflow.set_tracking_uri(TRACKING_URI)
 
-        mlflow.set_experiment(
-            EXPERIMENT_NAME
-        )
+        mlflow.set_experiment(args.experiment_name)
 
         # 2. Identifier la version du dataset
 
-        version = (
-            DeltaTable.forPath(spark, FEATURES_PATH)
+        latest_version = (
+            DeltaTable.forPath(spark, args.features_path)
             .history(1)
             .select("version")
             .first()["version"]
         )
+        version = latest_version if args.delta_version is None else args.delta_version
+        if version < 0 or version > latest_version:
+            raise RuntimeError(f"Invalid Delta version {version} for {args.features_path}")
 
         # Lire explicitement cette version
 
@@ -156,7 +162,7 @@ def main():
             spark.read
             .format("delta")
             .option("versionAsOf", version)
-            .load(FEATURES_PATH)
+            .load(args.features_path)
         )
 
         # 3. Séparation temporelle
@@ -209,13 +215,16 @@ def main():
 
             print(f"RUN_STARTED run_id={run.info.run_id}", flush=True)
 
-            mlflow.set_tag("previous_run_id", PREVIOUS_RUN_ID)
+            if args.correlation_id:
+                mlflow.set_tag("fraudanalytics.correlation_id", args.correlation_id)
+            if args.previous_run_id:
+                mlflow.set_tag("previous_run_id", args.previous_run_id)
 
             mlflow.log_params({
 
                 "model_type": model_name,
 
-                "features_path": FEATURES_PATH,
+                "features_path": args.features_path,
 
                 "delta_version": version,
 

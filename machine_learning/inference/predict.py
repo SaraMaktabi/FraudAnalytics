@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 import time
+import argparse
 
 sys.path.insert(0, "/opt/project")
 
@@ -17,15 +18,18 @@ from machine_learning.features.build_features import FEATURE_COLUMNS
 from machine_learning.training.prepare_data import FEATURES_PATH, cast_numeric_features
 
 
-SELECTION_RUN_ID = "7295d698bf8e4e0dbb10ca5620c1a0ff"
-SOURCE_RUN_ID = "36384c74569548959dbaa88842f4fc4b"
 EXPERIMENT_NAME = "FraudAnalytics-FraudDetection-v2"
-PREDICTIONS_PATH = "s3a://gold/fraud_predictions"
-DELTA_VERSION = 0
-THRESHOLD = 0.70
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--selection-run-id", required=True)
+    parser.add_argument("--features-path", default=FEATURES_PATH)
+    parser.add_argument("--delta-version", type=int, required=True)
+    parser.add_argument("--destination", required=True)
+    parser.add_argument("--experiment-name", default=EXPERIMENT_NAME)
+    args = parser.parse_args()
+
     started = time.monotonic()
     print("INFERENCE_STARTED", flush=True)
     spark = (
@@ -36,25 +40,28 @@ def main():
     spark.sparkContext.setLogLevel("WARN")
 
     try:
-        if DeltaTable.isDeltaTable(spark, PREDICTIONS_PATH):
-            raise RuntimeError(f"Prediction table already exists: {PREDICTIONS_PATH}")
+        if DeltaTable.isDeltaTable(spark, args.destination):
+            raise RuntimeError(f"Prediction table already exists: {args.destination}")
 
         client = mlflow.MlflowClient("http://mlflow:5000")
-        experiment = client.get_experiment_by_name(EXPERIMENT_NAME)
+        experiment = client.get_experiment_by_name(args.experiment_name)
         if experiment is None:
             raise RuntimeError(f"Experiment not found: {EXPERIMENT_NAME}")
-        selection = client.get_run(SELECTION_RUN_ID)
+        selection = client.get_run(args.selection_run_id)
         params = selection.data.params
-        if params.get("selected_model") != "random_forest":
-            raise RuntimeError("Selection run does not select random_forest")
-        if params.get("random_forest_run_id") != SOURCE_RUN_ID:
-            raise RuntimeError("Unexpected source Random Forest run")
-        if params.get("selected_threshold") != "0.7":
-            raise RuntimeError("Unexpected selected threshold")
-        if params.get("delta_version") != "0":
-            raise RuntimeError("Unexpected Delta version")
+        model_name = params.get("selected_model")
+        if model_name not in {"logistic_regression", "random_forest"}:
+            raise RuntimeError("Unsupported selected model")
+        source_run_id = params.get(f"{model_name}_run_id")
+        threshold = float(params.get("selected_threshold", "0.5"))
+        if not source_run_id or not 0.0 < threshold < 1.0:
+            raise RuntimeError("Invalid selection references")
+        if params.get("features_path", args.features_path) != args.features_path:
+            raise RuntimeError("Selection features path mismatch")
+        if params.get("delta_version") != str(args.delta_version):
+            raise RuntimeError("Selection Delta version mismatch")
 
-        source = client.get_run(SOURCE_RUN_ID)
+        source = client.get_run(source_run_id)
         model_uri = source.data.params.get("model_uri")
         if not model_uri:
             raise RuntimeError("Missing source model_uri")
@@ -63,8 +70,8 @@ def main():
 
         features = (
             spark.read.format("delta")
-            .option("versionAsOf", DELTA_VERSION)
-            .load(FEATURES_PATH)
+            .option("versionAsOf", args.delta_version)
+            .load(args.features_path)
         )
         features = cast_numeric_features(features).select(
             "transaction_id",
@@ -90,13 +97,13 @@ def main():
             )
             .withColumn(
                 "predicted_fraud",
-                (F.col("fraud_score") >= F.lit(THRESHOLD)).cast("int"),
+                (F.col("fraud_score") >= F.lit(threshold)).cast("int"),
             )
-            .withColumn("threshold", F.lit(THRESHOLD).cast("double"))
-            .withColumn("model_name", F.lit("random_forest"))
-            .withColumn("model_run_id", F.lit(SOURCE_RUN_ID))
-            .withColumn("selection_run_id", F.lit(SELECTION_RUN_ID))
-            .withColumn("features_delta_version", F.lit(DELTA_VERSION).cast("long"))
+            .withColumn("threshold", F.lit(threshold).cast("double"))
+            .withColumn("model_name", F.lit(model_name))
+            .withColumn("model_run_id", F.lit(source_run_id))
+            .withColumn("selection_run_id", F.lit(args.selection_run_id))
+            .withColumn("features_delta_version", F.lit(args.delta_version).cast("long"))
             .withColumn(
                 "prediction_context",
                 F.when(F.col("year").between(2015, 2017), F.lit("train"))
@@ -154,8 +161,8 @@ def main():
             raise RuntimeError(f"2019 coherence check failed: {validation_row}")
 
         print("VALIDATION_FINISHED", flush=True)
-        predictions.write.format("delta").mode("errorifexists").partitionBy("year").save(PREDICTIONS_PATH)
-        print(f"WRITE_FINISHED path={PREDICTIONS_PATH}", flush=True)
+        predictions.write.format("delta").mode("errorifexists").partitionBy("year").save(args.destination)
+        print(f"WRITE_FINISHED path={args.destination}", flush=True)
 
         alerts = (
             predictions.groupBy(

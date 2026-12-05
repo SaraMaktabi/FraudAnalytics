@@ -25,14 +25,6 @@ from machine_learning.training.prepare_data import (
 
 TRACKING_URI = "http://mlflow:5000"
 EXPERIMENT_NAME = "FraudAnalytics-FraudDetection-v2"
-EXPECTED_CONFUSION = {
-    "eb91b26990e642ac816da4505fe2b617": (369, 877920, 55050, 1260),
-    "36384c74569548959dbaa88842f4fc4b": (603, 865419, 67551, 1026),
-}
-SOURCE_RUNS = {
-    "logistic_regression": "eb91b26990e642ac816da4505fe2b617",
-    "random_forest": "36384c74569548959dbaa88842f4fc4b",
-}
 THRESHOLDS = [round(index / 100, 2) for index in range(5, 100, 5)]
 
 
@@ -95,6 +87,22 @@ def select_threshold(results):
 
 
 def main():
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--logistic-run-id", required=True)
+    parser.add_argument("--random-forest-run-id", required=True)
+    parser.add_argument("--features-path", default=FEATURES_PATH)
+    parser.add_argument("--delta-version", type=int, required=True)
+    parser.add_argument("--experiment-name", default=EXPERIMENT_NAME)
+    parser.add_argument("--run-name", default="model_selection")
+    parser.add_argument("--correlation-id", default=None)
+    args = parser.parse_args()
+
+    source_runs = {
+        "logistic_regression": args.logistic_run_id,
+        "random_forest": args.random_forest_run_id,
+    }
     started = time.monotonic()
     print("SELECTION_STARTED", flush=True)
 
@@ -108,23 +116,23 @@ def main():
     try:
         mlflow.set_tracking_uri(TRACKING_URI)
         client = mlflow.MlflowClient(TRACKING_URI)
-        experiment = client.get_experiment_by_name(EXPERIMENT_NAME)
+        experiment = client.get_experiment_by_name(args.experiment_name)
         if experiment is None:
             raise RuntimeError(f"Experiment not found: {EXPERIMENT_NAME}")
 
         version = (
-            DeltaTable.forPath(spark, FEATURES_PATH)
+            DeltaTable.forPath(spark, args.features_path)
             .history(1)
             .select("version")
             .first()["version"]
         )
-        if version != 0:
-            raise RuntimeError(f"Unexpected current Delta version: {version}")
+        if version < args.delta_version:
+            raise RuntimeError(f"Delta version unavailable: {args.delta_version}")
 
         features = (
             spark.read.format("delta")
-            .option("versionAsOf", 0)
-            .load(FEATURES_PATH)
+            .option("versionAsOf", args.delta_version)
+            .load(args.features_path)
         )
         _, validation, _ = temporal_split(features)
         validation = cast_numeric_features(validation).select(
@@ -135,8 +143,17 @@ def main():
         comparisons = {}
         source_metadata = {}
 
-        for model_name, run_id in SOURCE_RUNS.items():
+        for model_name, run_id in source_runs.items():
             source_run = client.get_run(run_id)
+            if source_run.info.status != "FINISHED":
+                raise RuntimeError(f"Source run is not finished: {run_id}")
+            source_params = source_run.data.params
+            if source_params.get("model_type") != model_name:
+                raise RuntimeError(f"Incompatible model type for run {run_id}")
+            if source_params.get("features_path") != args.features_path:
+                raise RuntimeError(f"Features path mismatch for run {run_id}")
+            if source_params.get("delta_version") != str(args.delta_version):
+                raise RuntimeError(f"Delta version mismatch for run {run_id}")
             model_uri = source_run.data.params.get("model_uri")
             if not model_uri:
                 raise RuntimeError(f"Missing model_uri for run {run_id}")
@@ -157,9 +174,7 @@ def main():
             scores.unpersist()
 
             source_metrics = dict(source_run.data.metrics)
-            expected = EXPECTED_CONFUSION[run_id]
             at_050 = next(item for item in results if item["threshold"] == 0.5)
-            confusion_matches = tuple(at_050[name] for name in ("tp", "tn", "fp", "fn")) == expected
             comparisons[model_name] = {
                 "run_id": run_id,
                 "model_uri": model_uri,
@@ -170,7 +185,7 @@ def main():
                 },
                 "thresholds": results,
                 "best_threshold": select_threshold(results),
-                "confusion_at_0_50_matches_source": confusion_matches,
+                "confusion_at_0_50_matches_source": None,
             }
             source_metadata[model_name] = {
                 "run_id": run_id,
@@ -195,7 +210,7 @@ def main():
                 "threshold": "highest F1, then Precision, then threshold",
                 "candidate_thresholds": THRESHOLDS,
             },
-            "delta_version": 0,
+            "delta_version": args.delta_version,
             "models": comparisons,
             "selected_model": selected_model,
             "selected_model_uri": selected["model_uri"],
@@ -204,12 +219,15 @@ def main():
 
         with mlflow.start_run(
             experiment_id=experiment.experiment_id,
-            run_name="model_selection",
+            run_name=args.run_name,
         ) as run:
+            if args.correlation_id:
+                mlflow.set_tag("fraudanalytics.correlation_id", args.correlation_id)
             mlflow.log_params({
-                "logistic_regression_run_id": SOURCE_RUNS["logistic_regression"],
-                "random_forest_run_id": SOURCE_RUNS["random_forest"],
-                "delta_version": 0,
+                "logistic_regression_run_id": source_runs["logistic_regression"],
+                "random_forest_run_id": source_runs["random_forest"],
+                "features_path": args.features_path,
+                "delta_version": args.delta_version,
                 "selected_model": selected_model,
                 "selected_model_uri": selected["model_uri"],
                 "selected_threshold": selected_threshold["threshold"],

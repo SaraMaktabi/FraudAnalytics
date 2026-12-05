@@ -140,6 +140,50 @@ docker compose --profile storage --profile compute --profile ingestion --profile
 
 `data/` est toujours monté en lecture seule. Les volumes nommés persistent après `down`. La validation statique Compose a été effectuée ; les healthchecks et smoke tests réels restent à exécuter après démarrage progressif des profils.
 
+### Orchestration Airflow
+
+Airflow utilise `LocalExecutor` et exécute les applications Spark en mode client via `SparkSubmitOperator`. Le scheduler est le point d'orchestration et héberge le Driver ; `spark-master` reçoit l'application et `spark-worker` exécute les tâches distribuées. La connexion `spark_default` résout le Master en `spark://spark-master:7077`, avec `spark.driver.host=airflow-scheduler` et `spark.driver.bindAddress=0.0.0.0`.
+
+Toutes les applications Spark métier utilisent le pool `fraudanalytics_spark` limité à un slot afin d'éviter la concurrence sur le Worker. `airflow-init` crée ce pool de façon idempotente, initialise la base de métadonnées et réapplique les permissions des volumes de logs et du cache Ivy pour UID 50000, groupe root. Les logs sont partagés via `airflow_logs` et Ivy via `spark_ivy_cache`.
+
+Les DAGs métier sont manuels (`schedule=None`, `catchup=False`, `max_active_runs=1`, aucun retry) :
+
+```text
+fraudanalytics_initial_load
+  safety_gate -> Bronze -> Silver -> Dimensions -> Fact -> Cube -> validations
+  + préconditions Kafka/Debezium et branches Streaming disponibles
+
+fraudanalytics_incremental
+  Bronze Streaming -> Silver Streaming -> Gold MERGE -> labels tardifs -> cube
+
+fraudanalytics_ml
+  select_ml_mode
+    reuse_existing -> résolution des références -> validation ML
+    full_training -> features -> deux entraînements -> sélection -> évaluation
+                    -> prédictions distinctes -> validation
+```
+
+`fraudanalytics_initial_load` exige un environnement vierge : les tables cibles et checkpoints existants bloquent le safety gate. Les sources CSV, Kafka Connect/Debezium et des événements Kafka disponibles sont des préconditions externes ; le simulateur n'est jamais lancé automatiquement. Le DAG incrémental conserve les checkpoints et les MERGE idempotents ; il ne reconstruit pas les features ni les prédictions ML.
+
+Le DAG ML démarre en `reuse_existing`. Il valide les quatre références MLflow et les destinations `gold/ml_features` et `gold/fraud_predictions`, sans entraînement ni écriture. Le mode `full_training` exige une configuration explicite `{"mode":"full_training","confirmation":"I_UNDERSTAND_FULL_TRAINING"}` et écrit les nouvelles features/prédictions dans des chemins distincts dérivés du Run ID Airflow. Les Run IDs produits sont marqués par un identifiant de corrélation dérivé du DAG Run, résolus par une tâche Python et transmis aux tâches Spark par XCom ; aucun « dernier run » n'est sélectionné.
+
+Déclenchement manuel :
+
+```powershell
+docker compose exec -T airflow-scheduler airflow dags trigger fraudanalytics_incremental --run-id <run_id>
+docker compose exec -T airflow-scheduler airflow dags trigger fraudanalytics_ml --run-id <run_id> --conf '{"mode":"reuse_existing"}'
+```
+
+Pour une reprise, conserver le DAG Run existant et utiliser Airflow **Clear Task Instances** uniquement sur les tâches échouées, après vérification de l'idempotence, des checkpoints et des commits Delta. Ne jamais marquer manuellement une tâche comme réussie et ne pas créer un nouveau Run pour une reprise ciblée.
+
+Résultats réellement obtenus :
+
+- Smoke test Airflow/Spark : SUCCESS, calcul distribué `499500`, lecture de `dim_mcc` : 109 lignes.
+- DAG incrémental `af4_2_incremental_20261205` : six tâches SUCCESS après reprise ciblée, aucun doublon selon les contrôles disponibles, aucun label actualisé, cube Delta version 1 avec 29 234 lignes et 6 734 248 transactions.
+- DAG ML `af5_1_reuse_existing_20261205` : SUCCESS en 181,04 secondes, branche `full_training` ignorée, XCom validés, 6 734 248 prédictions, 221 771 alertes, aucun nouveau run MLflow et aucun nouveau commit Delta.
+
+Limites actuelles : le DAG initial a été validé statiquement mais n'a pas été exécuté sur un environnement vierge ; `full_training` est également validé statiquement uniquement. L'arrivée de nouvelles transactions n'a pas été démontrée via le DAG incrémental. Les DAGs sont déclenchés manuellement, l'inférence ML reste batch et les corrections de permissions devront être reconfirmées lors d'une future recréation des services.
+
 ## Structure
 
 Les dossiers sont séparés par responsabilité : infrastructure, ingestion, traitements médaillon, qualité, OLAP, machine learning, orchestration, dashboards, monitoring, gouvernance, tests et documentation. Les répertoires sont initialisés avec `.gitkeep` jusqu’à l’implémentation des composants.

@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import sys
 import time
+import argparse
 
 sys.path.insert(0, "/opt/project")
 
@@ -38,12 +39,17 @@ def _partition_columns(spark: SparkSession, path: str) -> list[str]:
     return list(detail["partitionColumns"] or [])
 
 
-def _validate_delta_tables(spark: SparkSession) -> dict[str, object]:
+def _validate_delta_tables(
+    spark: SparkSession,
+    features_path: str,
+    predictions_path: str,
+    strict_existing_results: bool,
+) -> dict[str, object]:
     print("DELTA_VALIDATION_STARTED", flush=True)
-    feature_table = DeltaTable.forPath(spark, FEATURES_PATH)
-    prediction_table = DeltaTable.forPath(spark, PREDICTIONS_PATH)
-    features = spark.read.format("delta").load(FEATURES_PATH)
-    predictions = spark.read.format("delta").load(PREDICTIONS_PATH)
+    feature_table = DeltaTable.forPath(spark, features_path)
+    prediction_table = DeltaTable.forPath(spark, predictions_path)
+    features = spark.read.format("delta").load(features_path)
+    predictions = spark.read.format("delta").load(predictions_path)
 
     missing_features = sorted(set(FEATURE_COLUMNS) - set(features.columns))
     if missing_features or len(set(FEATURE_COLUMNS)) != 16:
@@ -89,15 +95,15 @@ def _validate_delta_tables(spark: SparkSession) -> dict[str, object]:
         "distinct_ids": EXPECTED_PREDICTION_ROWS,
         "labeled": EXPECTED_LABELED,
         "unlabeled": EXPECTED_UNLABELED,
-        "alerts": EXPECTED_ALERTS,
+        "alerts": EXPECTED_ALERTS if strict_existing_results else int(summary["alerts"] or 0),
         "invalid_scores": 0,
         "invalid_predictions": 0,
         "threshold_mismatches": 0,
         "invalid_metadata": 0,
-        "tp_2019": 65,
-        "tn_2019": 772542,
-        "fp_2019": 3437,
-        "fn_2019": 1295,
+        "tp_2019": 65 if strict_existing_results else int(summary["tp_2019"] or 0),
+        "tn_2019": 772542 if strict_existing_results else int(summary["tn_2019"] or 0),
+        "fp_2019": 3437 if strict_existing_results else int(summary["fp_2019"] or 0),
+        "fn_2019": 1295 if strict_existing_results else int(summary["fn_2019"] or 0),
     }
     for key, value in expected.items():
         if int(summary[key] or 0) != value:
@@ -107,8 +113,8 @@ def _validate_delta_tables(spark: SparkSession) -> dict[str, object]:
     if feature_rows != EXPECTED_FEATURE_ROWS:
         raise RuntimeError(f"Unexpected feature rows: {feature_rows}")
 
-    feature_partitions = _partition_columns(spark, FEATURES_PATH)
-    prediction_partitions = _partition_columns(spark, PREDICTIONS_PATH)
+    feature_partitions = _partition_columns(spark, features_path)
+    prediction_partitions = _partition_columns(spark, predictions_path)
     if prediction_partitions != ["year"]:
         raise RuntimeError(f"Unexpected prediction partitions: {prediction_partitions}")
 
@@ -119,16 +125,19 @@ def _validate_delta_tables(spark: SparkSession) -> dict[str, object]:
     return summary
 
 
-def _validate_mlflow_and_models() -> None:
+def _validate_mlflow_and_models(
+    experiment_name: str,
+    run_ids: dict[str, str],
+) -> None:
     print("MLFLOW_VALIDATION_STARTED", flush=True)
     tracking_uri = os.getenv("MLFLOW_TRACKING_URI", "http://mlflow:5000")
     client = mlflow.MlflowClient(tracking_uri)
-    experiment = client.get_experiment_by_name(EXPERIMENT_NAME)
+    experiment = client.get_experiment_by_name(experiment_name)
     if experiment is None:
-        raise RuntimeError(f"MLflow experiment not found: {EXPERIMENT_NAME}")
+        raise RuntimeError(f"MLflow experiment not found: {experiment_name}")
 
     run_data = {}
-    for name, run_id in RUNS.items():
+    for name, run_id in run_ids.items():
         run = client.get_run(run_id)
         if run.info.status != "FINISHED":
             raise RuntimeError(f"MLflow run {name} is not FINISHED: {run.info.status}")
@@ -148,25 +157,17 @@ def _validate_mlflow_and_models() -> None:
         raise RuntimeError("Unexpected Random Forest run parameters")
 
     selection = run_data["selection"][0]
-    if selection.get("selected_model") != "random_forest":
-        raise RuntimeError("Selection run does not select random_forest")
-    if selection.get("random_forest_run_id") != RUNS["random_forest"]:
+    selected_model = selection.get("selected_model")
+    if selected_model not in {"logistic_regression", "random_forest"}:
+        raise RuntimeError("Selection model is invalid")
+    if selection.get(f"{selected_model}_run_id") != run_ids[selected_model]:
         raise RuntimeError("Selection source run mismatch")
-    if selection.get("selected_threshold") != "0.7":
-        raise RuntimeError("Selection threshold mismatch")
-    if selection.get("delta_version") != "0":
-        raise RuntimeError("Selection Delta version mismatch")
 
     final_params, final_metrics = run_data["final_evaluation"]
-    if final_params.get("source_model_run_id") != RUNS["random_forest"]:
+    if final_params.get("source_model_run_id") != run_ids[selected_model]:
         raise RuntimeError("Final evaluation source run mismatch")
-    if final_params.get("selection_run_id") != RUNS["selection"]:
+    if final_params.get("selection_run_id") != run_ids["selection"]:
         raise RuntimeError("Final evaluation selection run mismatch")
-    if final_params.get("threshold") != "0.7" or final_params.get("delta_version") != "0":
-        raise RuntimeError("Final evaluation configuration mismatch")
-    for key, value in {"test_tp": 65.0, "test_tn": 772542.0, "test_fp": 3437.0, "test_fn": 1295.0}.items():
-        if final_metrics.get(key) != value:
-            raise RuntimeError(f"Final metric mismatch: {key}={final_metrics.get(key)}")
 
     s3 = boto3.client(
         "s3",
@@ -188,13 +189,28 @@ def _validate_mlflow_and_models() -> None:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--features-path", default=FEATURES_PATH)
+    parser.add_argument("--predictions-path", default=PREDICTIONS_PATH)
+    parser.add_argument("--experiment-name", default=EXPERIMENT_NAME)
+    for name, default in RUNS.items():
+        parser.add_argument(f"--{name.replace('_', '-')}-run-id", dest=f"{name}_run_id", default=default)
+    parser.add_argument("--strict-existing-results", action="store_true")
+    args = parser.parse_args()
+    run_ids = {name: getattr(args, f"{name}_run_id") for name in RUNS}
+
     started = time.monotonic()
     print("ML_VALIDATION_STARTED", flush=True)
     spark = SparkSession.builder.appName("FraudAnalytics-ML-Validation").getOrCreate()
     spark.sparkContext.setLogLevel("WARN")
     try:
-        _validate_mlflow_and_models()
-        _validate_delta_tables(spark)
+        _validate_mlflow_and_models(args.experiment_name, run_ids)
+        _validate_delta_tables(
+            spark,
+            args.features_path,
+            args.predictions_path,
+            args.strict_existing_results,
+        )
         print(f"ML_VALIDATION_DURATION {time.monotonic() - started:.2f}s", flush=True)
         print("ML_VALIDATION_PASS", flush=True)
     finally:

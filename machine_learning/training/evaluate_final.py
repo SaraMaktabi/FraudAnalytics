@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sys
 import time
+import argparse
 
 sys.path.insert(0, "/opt/project")
 
@@ -25,13 +26,21 @@ from machine_learning.training.prepare_data import (
 
 TRACKING_URI = "http://mlflow:5000"
 EXPERIMENT_NAME = "FraudAnalytics-FraudDetection-v2"
-SELECTION_RUN_ID = "7295d698bf8e4e0dbb10ca5620c1a0ff"
 EXPECTED_TOTAL = 777339
 EXPECTED_FRAUD = 1360
 EXPECTED_NON_FRAUD = 775979
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--selection-run-id", required=True)
+    parser.add_argument("--features-path", default=FEATURES_PATH)
+    parser.add_argument("--delta-version", type=int, required=True)
+    parser.add_argument("--experiment-name", default=EXPERIMENT_NAME)
+    parser.add_argument("--run-name", default="final_evaluation_2019")
+    parser.add_argument("--correlation-id", default=None)
+    args = parser.parse_args()
+
     started = time.monotonic()
     print("FINAL_EVALUATION_STARTED", flush=True)
 
@@ -45,22 +54,24 @@ def main():
     try:
         mlflow.set_tracking_uri(TRACKING_URI)
         client = mlflow.MlflowClient(TRACKING_URI)
-        experiment = client.get_experiment_by_name(EXPERIMENT_NAME)
+        experiment = client.get_experiment_by_name(args.experiment_name)
         if experiment is None:
             raise RuntimeError(f"Experiment not found: {EXPERIMENT_NAME}")
 
-        selection = client.get_run(SELECTION_RUN_ID)
+        selection = client.get_run(args.selection_run_id)
         selection_params = selection.data.params
-        if selection_params.get("selected_model") != "random_forest":
-            raise RuntimeError("Selection run does not select random_forest")
-        if selection_params.get("random_forest_run_id") != "36384c74569548959dbaa88842f4fc4b":
-            raise RuntimeError("Unexpected Random Forest source run")
-        if selection_params.get("selected_threshold") != "0.7":
-            raise RuntimeError("Unexpected selected threshold")
-        if selection_params.get("delta_version") != "0":
-            raise RuntimeError("Unexpected Delta version")
+        selected_model = selection_params.get("selected_model")
+        if selected_model not in {"logistic_regression", "random_forest"}:
+            raise RuntimeError("Selection run has an unsupported model")
+        if selection_params.get("features_path", args.features_path) != args.features_path:
+            raise RuntimeError("Selection features path mismatch")
+        if selection_params.get("delta_version") != str(args.delta_version):
+            raise RuntimeError("Selection Delta version mismatch")
 
-        source_run_id = selection_params["random_forest_run_id"]
+        source_run_id = selection_params.get(f"{selected_model}_run_id")
+        threshold = float(selection_params.get("selected_threshold", "0.5"))
+        if not 0.0 < threshold < 1.0:
+            raise RuntimeError("Selection threshold is outside (0, 1)")
         source_run = client.get_run(source_run_id)
         model_uri = source_run.data.params.get("model_uri")
         if not model_uri:
@@ -73,7 +84,7 @@ def main():
         print(f"MODEL_LOADED model_uri={model_uri}", flush=True)
 
         current_version = (
-            DeltaTable.forPath(spark, FEATURES_PATH)
+            DeltaTable.forPath(spark, args.features_path)
             .history(1)
             .select("version")
             .first()["version"]
@@ -83,8 +94,8 @@ def main():
 
         features = (
             spark.read.format("delta")
-            .option("versionAsOf", 0)
-            .load(FEATURES_PATH)
+            .option("versionAsOf", args.delta_version)
+            .load(args.features_path)
         )
         _, _, test = temporal_split(features)
         test = cast_numeric_features(test).select(
@@ -99,7 +110,7 @@ def main():
             .select("is_fraud", "probability")
             .persist(StorageLevel.DISK_ONLY)
         )
-        metrics = evaluate_predictions(predictions, threshold=0.70)
+        metrics = evaluate_predictions(predictions, threshold=threshold)
         predictions.unpersist()
 
         total = metrics["evaluated_transactions"]
@@ -122,15 +133,17 @@ def main():
         }
         with mlflow.start_run(
             experiment_id=experiment.experiment_id,
-            run_name="final_evaluation_2019",
+            run_name=args.run_name,
         ) as run:
+            if args.correlation_id:
+                mlflow.set_tag("fraudanalytics.correlation_id", args.correlation_id)
             print(f"MLFLOW_RUN_STARTED run_id={run.info.run_id}", flush=True)
             mlflow.log_params({
                 "source_model_run_id": source_run_id,
-                "selection_run_id": SELECTION_RUN_ID,
+                "selection_run_id": args.selection_run_id,
                 "model_uri": model_uri,
-                "delta_version": 0,
-                "threshold": 0.70,
+                "delta_version": args.delta_version,
+                "threshold": threshold,
                 "test_period": "2019",
             })
             mlflow.log_metrics({
