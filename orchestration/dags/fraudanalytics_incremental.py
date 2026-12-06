@@ -12,6 +12,7 @@ from airflow.providers.apache.spark.operators.spark_submit import SparkSubmitOpe
 
 
 SPARK_POOL = "fraudanalytics_spark"
+FINAL_MLFLOW_RUN_ID = "162368e297954e06aca40d746c04a158"
 SPARK_DEFAULTS = {
     "conn_id": "spark_default", "deploy_mode": "client", "num_executors": 1,
     "executor_cores": 1, "executor_memory": "1g", "driver_memory": "1g",
@@ -53,5 +54,11 @@ with DAG(
     labels_gate = PythonOperator(task_id="check_silver_labels_available", python_callable=_labels_available, pool=SPARK_POOL)
     update_labels = spark_task("update_gold_labels", "/opt/project/processing/gold/update_labels.py", ("--branch", "all"), timeout=1800)
     rebuild_cube = spark_task("rebuild_gold_cube", "/opt/project/processing/gold/build_cube.py", timeout=3600)
+    publish_bi = spark_task(
+        "publish_bi",
+        "/opt/project/dashboards/superset/publish_bi.py",
+        ("--final-run-id", FINAL_MLFLOW_RUN_ID),
+        timeout=300,
+    )
 
-    ingest_stream >> silver_stream >> gold_stream >> labels_gate >> update_labels >> rebuild_cube
+    ingest_stream >> silver_stream >> gold_stream >> labels_gate >> update_labels >> rebuild_cube >> publish_bi

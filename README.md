@@ -184,6 +184,29 @@ Résultats réellement obtenus :
 
 Limites actuelles : le DAG initial a été validé statiquement mais n'a pas été exécuté sur un environnement vierge ; `full_training` est également validé statiquement uniquement. L'arrivée de nouvelles transactions n'a pas été démontrée via le DAG incrémental. Les DAGs sont déclenchés manuellement, l'inférence ML reste batch et les corrections de permissions devront être reconfirmées lors d'une future recréation des services.
 
+## Restitution Superset et Serving BI
+
+La restitution suit le chemin `Gold Delta Lake -> Spark JDBC -> PostgreSQL -> Superset`. Spark publie uniquement des agrégats dans `fraudanalytics_bi`; Superset utilise un compte PostgreSQL en lecture seule. Aucune transaction, carte, client ou prédiction individuelle n'est exposée.
+
+Les quatre tables physiques sont `bi_cube_fraud` (cube OLAP et métriques additives), `bi_dim_mcc` (codes MCC), `bi_ml_alerts` (alertes agrégées par année, contexte et statut du label) et `bi_model_performance` (métriques du test 2019). Les sept vues sont `v_kpi_global`, `v_kpi_annual`, `v_kpi_monthly`, `v_payment_method`, `v_mcc`, `v_label_coverage` et `v_fraud_analysis`. Les niveaux OLAP sont filtrés par `grouping_id`; les taux sont recalculés à partir des compteurs afin d'éviter le double comptage.
+
+Initialisation et publication :
+
+```powershell
+docker compose exec -T spark-master python /opt/project/dashboards/superset/init_bi.py
+docker compose exec -T spark-master /opt/spark/bin/spark-submit --conf spark.driver.host=spark-master /opt/project/dashboards/superset/publish_bi.py --final-run-id 162368e297954e06aca40d746c04a158
+```
+
+`publish_bi` utilise des tables de staging puis une promotion transactionnelle `DELETE`/`INSERT` avec listes explicites de colonnes. Les tables finales ne sont ni renommées ni supprimées; les vues et droits sont conservés, et les staging sont supprimés uniquement après succès. La tâche est intégrée après `rebuild_gold_cube` dans le DAG incrémental.
+
+L'export vérifié est [`dashboard_export_20261206T000009.zip`](dashboards/superset/exports/dashboard_export_20261206T000009.zip). Il contient le dashboard `FraudAnalytics Banking Intelligence`, 17 graphiques, les datasets associés, la référence à la connexion PostgreSQL BI et trois filtres : `Mode de paiement`, `Année` et `Catégorie marchand`. L'import manuel se fait depuis **Settings > Import Dashboards** dans Superset; la connexion doit utiliser la base `fraudanalytics_bi` et le compte de lecture seule. Le ZIP ne contient aucun mot de passe, token ou secret détecté.
+
+Les 17 graphiques couvrent les KPI globaux, le montant net, les fraudes, la couverture et le taux de fraude, les évolutions annuelle/mensuelle, les modes de paiement, les catégories MCC, les labels, la composition et l'évolution des alertes, ainsi que les performances du modèle.
+
+Résultats réels : cube `29 234` lignes, MCC `109`, agrégats ML `15`, performance modèle `1`, transactions `6 734 248`, fraudes `7 798`, alertes `221 771`. La publication Airflow ciblée est SUCCESS, avec Spark Application ID `app-20261205235101-0006`, durée Spark `217,02 s`, aucun staging résiduel et aucun OOMKilled.
+
+Limites : les prédictions correspondent à la dernière inférence Batch validée; les nouvelles transactions Gold ne sont pas automatiquement scorées. Le DAG incrémental à sept tâches n'a pas été exécuté intégralement, mais `publish_bi` a été validé séparément. Les métriques de performance concernent uniquement le test 2019.
+
 ## Structure
 
 Les dossiers sont séparés par responsabilité : infrastructure, ingestion, traitements médaillon, qualité, OLAP, machine learning, orchestration, dashboards, monitoring, gouvernance, tests et documentation. Les répertoires sont initialisés avec `.gitkeep` jusqu’à l’implémentation des composants.
