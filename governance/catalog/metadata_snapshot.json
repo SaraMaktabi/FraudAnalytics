@@ -1,0 +1,3762 @@
+{
+  "collected_at_utc": "2026-12-09T10:05:23.941469+00:00",
+  "datasets": [
+    {
+      "dataset_id": "bronze.mcc",
+      "declarative": {
+        "dataset_id": "bronze.mcc",
+        "name": "mcc",
+        "layer": "bronze",
+        "object_type": "table",
+        "storage_format": "delta",
+        "location": "s3a://bronze/mcc",
+        "description": "Référentiel des codes MCC et de leurs descriptions.",
+        "producers": [
+          "ingestion/batch/ingest_batch.py"
+        ],
+        "sources": [
+          "data/raw/mcc_codes.json"
+        ],
+        "partition_columns": [],
+        "classification": "internal",
+        "owner_role": "data-engineering",
+        "contains_personal_data": false,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "mcc",
+            "type": "string",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "position": 2,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": 4770,
+        "file_count": 2,
+        "last_modified_at": "2026-11-28T03:00:42+00:00",
+        "delta_version": 0,
+        "last_commit_at": "2026-11-28T03:00:42+00:00",
+        "last_operation": "WRITE",
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "bronze.cards",
+      "declarative": {
+        "dataset_id": "bronze.cards",
+        "name": "cards",
+        "layer": "bronze",
+        "object_type": "table",
+        "storage_format": "delta",
+        "location": "s3a://bronze/cards",
+        "description": "Référentiel des cartes après exclusion du numéro de carte et du CVV.",
+        "producers": [
+          "ingestion/batch/ingest_batch.py"
+        ],
+        "sources": [
+          "data/raw/cards_data.csv"
+        ],
+        "partition_columns": [],
+        "classification": "confidential",
+        "owner_role": "data-engineering",
+        "contains_personal_data": true,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "id",
+            "type": "string",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "client_id",
+            "type": "string",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "card_brand",
+            "type": "string",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "card_type",
+            "type": "string",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "expires",
+            "type": "string",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "has_chip",
+            "type": "string",
+            "position": 6,
+            "nullable": true
+          },
+          {
+            "name": "num_cards_issued",
+            "type": "string",
+            "position": 7,
+            "nullable": true
+          },
+          {
+            "name": "credit_limit",
+            "type": "string",
+            "position": 8,
+            "nullable": true
+          },
+          {
+            "name": "acct_open_date",
+            "type": "string",
+            "position": 9,
+            "nullable": true
+          },
+          {
+            "name": "year_pin_last_changed",
+            "type": "string",
+            "position": 10,
+            "nullable": true
+          },
+          {
+            "name": "card_on_dark_web",
+            "type": "string",
+            "position": 11,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": 101320,
+        "file_count": 1,
+        "last_modified_at": "2026-11-28T03:06:01+00:00",
+        "delta_version": 0,
+        "last_commit_at": "2026-11-28T03:06:01+00:00",
+        "last_operation": "WRITE",
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "bronze.users",
+      "declarative": {
+        "dataset_id": "bronze.users",
+        "name": "users",
+        "layer": "bronze",
+        "object_type": "table",
+        "storage_format": "delta",
+        "location": "s3a://bronze/users",
+        "description": "Référentiel utilisateur après exclusion de l'adresse et des coordonnées géographiques.",
+        "producers": [
+          "ingestion/batch/ingest_batch.py"
+        ],
+        "sources": [
+          "data/raw/users_data.csv"
+        ],
+        "partition_columns": [],
+        "classification": "confidential",
+        "owner_role": "data-engineering",
+        "contains_personal_data": true,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "id",
+            "type": "string",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "current_age",
+            "type": "string",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "retirement_age",
+            "type": "string",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "birth_year",
+            "type": "string",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "birth_month",
+            "type": "string",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "gender",
+            "type": "string",
+            "position": 6,
+            "nullable": true
+          },
+          {
+            "name": "per_capita_income",
+            "type": "string",
+            "position": 7,
+            "nullable": true
+          },
+          {
+            "name": "yearly_income",
+            "type": "string",
+            "position": 8,
+            "nullable": true
+          },
+          {
+            "name": "total_debt",
+            "type": "string",
+            "position": 9,
+            "nullable": true
+          },
+          {
+            "name": "credit_score",
+            "type": "string",
+            "position": 10,
+            "nullable": true
+          },
+          {
+            "name": "num_credit_cards",
+            "type": "string",
+            "position": 11,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": 55922,
+        "file_count": 1,
+        "last_modified_at": "2026-11-28T03:07:19+00:00",
+        "delta_version": 0,
+        "last_commit_at": "2026-11-28T03:07:19+00:00",
+        "last_operation": "WRITE",
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "bronze.transactions_batch",
+      "declarative": {
+        "dataset_id": "bronze.transactions_batch",
+        "name": "transactions_batch",
+        "layer": "bronze",
+        "object_type": "table",
+        "storage_format": "delta",
+        "location": "s3a://bronze/transactions_batch",
+        "description": "Transactions historiques 2015-2018 conservées pour le traitement batch.",
+        "producers": [
+          "ingestion/batch/ingest_batch.py"
+        ],
+        "sources": [
+          "data/prepared/transactions.csv"
+        ],
+        "partition_columns": [
+          "year"
+        ],
+        "classification": "restricted",
+        "owner_role": "data-engineering",
+        "contains_personal_data": true,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "id",
+            "type": "string",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "date",
+            "type": "string",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "client_id",
+            "type": "string",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "card_id",
+            "type": "string",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "amount",
+            "type": "string",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "use_chip",
+            "type": "string",
+            "position": 6,
+            "nullable": true
+          },
+          {
+            "name": "merchant_id",
+            "type": "string",
+            "position": 7,
+            "nullable": true
+          },
+          {
+            "name": "merchant_city",
+            "type": "string",
+            "position": 8,
+            "nullable": true
+          },
+          {
+            "name": "merchant_state",
+            "type": "string",
+            "position": 9,
+            "nullable": true
+          },
+          {
+            "name": "zip",
+            "type": "string",
+            "position": 10,
+            "nullable": true
+          },
+          {
+            "name": "mcc",
+            "type": "string",
+            "position": 11,
+            "nullable": true
+          },
+          {
+            "name": "errors",
+            "type": "string",
+            "position": 12,
+            "nullable": true
+          },
+          {
+            "name": "year",
+            "type": "int",
+            "position": 13,
+            "nullable": true
+          },
+          {
+            "name": "_ingested_at",
+            "type": "timestamp",
+            "position": 14,
+            "nullable": true
+          },
+          {
+            "name": "_source_file",
+            "type": "string",
+            "position": 15,
+            "nullable": true
+          },
+          {
+            "name": "_ingestion_type",
+            "type": "string",
+            "position": 16,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [
+          "year"
+        ],
+        "size_bytes": 105572876,
+        "file_count": 7,
+        "last_modified_at": "2026-11-28T03:14:40+00:00",
+        "delta_version": 0,
+        "last_commit_at": "2026-11-28T03:14:40+00:00",
+        "last_operation": "WRITE",
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "bronze.transactions_stream",
+      "declarative": {
+        "dataset_id": "bronze.transactions_stream",
+        "name": "transactions_stream",
+        "layer": "bronze",
+        "object_type": "table",
+        "storage_format": "delta",
+        "location": "s3a://bronze/transactions_stream",
+        "description": "Transactions 2019 issues du CDC Kafka/Debezium.",
+        "producers": [
+          "ingestion/streaming/ingest_stream.py"
+        ],
+        "sources": [
+          "kafka://kafka:29092/banking.public.transactions"
+        ],
+        "partition_columns": [
+          "year"
+        ],
+        "classification": "restricted",
+        "owner_role": "data-engineering",
+        "contains_personal_data": true,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "id",
+            "type": "string",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "date",
+            "type": "string",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "client_id",
+            "type": "string",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "card_id",
+            "type": "string",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "amount",
+            "type": "string",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "use_chip",
+            "type": "string",
+            "position": 6,
+            "nullable": true
+          },
+          {
+            "name": "merchant_id",
+            "type": "string",
+            "position": 7,
+            "nullable": true
+          },
+          {
+            "name": "merchant_city",
+            "type": "string",
+            "position": 8,
+            "nullable": true
+          },
+          {
+            "name": "merchant_state",
+            "type": "string",
+            "position": 9,
+            "nullable": true
+          },
+          {
+            "name": "zip",
+            "type": "string",
+            "position": 10,
+            "nullable": true
+          },
+          {
+            "name": "mcc",
+            "type": "string",
+            "position": 11,
+            "nullable": true
+          },
+          {
+            "name": "errors",
+            "type": "string",
+            "position": 12,
+            "nullable": true
+          },
+          {
+            "name": "_kafka_topic",
+            "type": "string",
+            "position": 13,
+            "nullable": true
+          },
+          {
+            "name": "_kafka_partition",
+            "type": "int",
+            "position": 14,
+            "nullable": true
+          },
+          {
+            "name": "_kafka_offset",
+            "type": "bigint",
+            "position": 15,
+            "nullable": true
+          },
+          {
+            "name": "_kafka_timestamp",
+            "type": "timestamp",
+            "position": 16,
+            "nullable": true
+          },
+          {
+            "name": "_cdc_op",
+            "type": "string",
+            "position": 17,
+            "nullable": true
+          },
+          {
+            "name": "_cdc_ts_ms",
+            "type": "bigint",
+            "position": 18,
+            "nullable": true
+          },
+          {
+            "name": "year",
+            "type": "int",
+            "position": 19,
+            "nullable": true
+          },
+          {
+            "name": "_ingested_at",
+            "type": "timestamp",
+            "position": 20,
+            "nullable": true
+          },
+          {
+            "name": "_ingestion_type",
+            "type": "string",
+            "position": 21,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [
+          "year"
+        ],
+        "size_bytes": 48150406,
+        "file_count": 357,
+        "last_modified_at": "2026-11-28T18:24:43+00:00",
+        "delta_version": 118,
+        "last_commit_at": "2026-11-28T18:24:43+00:00",
+        "last_operation": "STREAMING UPDATE",
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "bronze.labels_batch",
+      "declarative": {
+        "dataset_id": "bronze.labels_batch",
+        "name": "labels_batch",
+        "layer": "bronze",
+        "object_type": "table",
+        "storage_format": "delta",
+        "location": "s3a://bronze/labels_batch",
+        "description": "Labels de fraude associés aux transactions batch.",
+        "producers": [
+          "ingestion/batch/ingest_batch.py"
+        ],
+        "sources": [
+          "data/prepared/train_fraud_labels.csv",
+          "bronze.transactions_batch"
+        ],
+        "partition_columns": [],
+        "classification": "restricted",
+        "owner_role": "data-quality",
+        "contains_personal_data": true,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "transaction_id",
+            "type": "string",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "is_fraud",
+            "type": "int",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "_ingested_at",
+            "type": "timestamp",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "_ingestion_type",
+            "type": "string",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "_source_file",
+            "type": "string",
+            "position": 5,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": 27357682,
+        "file_count": 2,
+        "last_modified_at": "2026-11-28T03:21:32+00:00",
+        "delta_version": 0,
+        "last_commit_at": "2026-11-28T03:21:32+00:00",
+        "last_operation": "WRITE",
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "bronze.labels_stream",
+      "declarative": {
+        "dataset_id": "bronze.labels_stream",
+        "name": "labels_stream",
+        "layer": "bronze",
+        "object_type": "table",
+        "storage_format": "delta",
+        "location": "s3a://bronze/labels_stream",
+        "description": "Labels de fraude hors ligne associés aux transactions streaming.",
+        "producers": [
+          "ingestion/batch/ingest_batch.py"
+        ],
+        "sources": [
+          "data/prepared/train_fraud_labels.csv",
+          "bronze.transactions_stream"
+        ],
+        "partition_columns": [],
+        "classification": "restricted",
+        "owner_role": "data-quality",
+        "contains_personal_data": true,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "transaction_id",
+            "type": "string",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "is_fraud",
+            "type": "int",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "_ingested_at",
+            "type": "timestamp",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "_ingestion_type",
+            "type": "string",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "_source_file",
+            "type": "string",
+            "position": 5,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": 5093107,
+        "file_count": 2,
+        "last_modified_at": "2026-11-29T00:06:59+00:00",
+        "delta_version": 0,
+        "last_commit_at": "2026-11-29T00:06:59+00:00",
+        "last_operation": "WRITE",
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "silver.mcc",
+      "declarative": {
+        "dataset_id": "silver.mcc",
+        "name": "mcc",
+        "layer": "silver",
+        "object_type": "table",
+        "storage_format": "delta",
+        "location": "s3a://silver/mcc",
+        "description": "Référentiel MCC nettoyé et validé.",
+        "producers": [
+          "processing/silver/process_references.py"
+        ],
+        "sources": [
+          "bronze.mcc"
+        ],
+        "partition_columns": [],
+        "classification": "internal",
+        "owner_role": "data-quality",
+        "contains_personal_data": false,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "mcc",
+            "type": "string",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "position": 2,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": 4770,
+        "file_count": 2,
+        "last_modified_at": "2026-11-28T22:52:43+00:00",
+        "delta_version": 0,
+        "last_commit_at": "2026-11-28T22:52:43+00:00",
+        "last_operation": "WRITE",
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "silver.users",
+      "declarative": {
+        "dataset_id": "silver.users",
+        "name": "users",
+        "layer": "silver",
+        "object_type": "table",
+        "storage_format": "delta",
+        "location": "s3a://silver/users",
+        "description": "Référentiel utilisateur nettoyé avec identifiant client pseudonymisé.",
+        "producers": [
+          "processing/silver/process_references.py"
+        ],
+        "sources": [
+          "bronze.users"
+        ],
+        "partition_columns": [],
+        "classification": "confidential",
+        "owner_role": "data-engineering",
+        "contains_personal_data": true,
+        "pseudonymized": true,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "id",
+            "type": "string",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "current_age",
+            "type": "int",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "retirement_age",
+            "type": "int",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "birth_year",
+            "type": "int",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "birth_month",
+            "type": "int",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "gender",
+            "type": "string",
+            "position": 6,
+            "nullable": true
+          },
+          {
+            "name": "per_capita_income",
+            "type": "decimal(18,2)",
+            "position": 7,
+            "nullable": true
+          },
+          {
+            "name": "yearly_income",
+            "type": "decimal(18,2)",
+            "position": 8,
+            "nullable": true
+          },
+          {
+            "name": "total_debt",
+            "type": "decimal(18,2)",
+            "position": 9,
+            "nullable": true
+          },
+          {
+            "name": "credit_score",
+            "type": "int",
+            "position": 10,
+            "nullable": true
+          },
+          {
+            "name": "num_credit_cards",
+            "type": "int",
+            "position": 11,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": 173297,
+        "file_count": 1,
+        "last_modified_at": "2026-11-28T22:52:44+00:00",
+        "delta_version": 0,
+        "last_commit_at": "2026-11-28T22:52:44+00:00",
+        "last_operation": "WRITE",
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "silver.cards",
+      "declarative": {
+        "dataset_id": "silver.cards",
+        "name": "cards",
+        "layer": "silver",
+        "object_type": "table",
+        "storage_format": "delta",
+        "location": "s3a://silver/cards",
+        "description": "Référentiel carte nettoyé avec identifiants carte et client pseudonymisés.",
+        "producers": [
+          "processing/silver/process_references.py"
+        ],
+        "sources": [
+          "bronze.cards",
+          "silver.users"
+        ],
+        "partition_columns": [],
+        "classification": "confidential",
+        "owner_role": "data-engineering",
+        "contains_personal_data": true,
+        "pseudonymized": true,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "id",
+            "type": "string",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "client_id",
+            "type": "string",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "card_brand",
+            "type": "string",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "card_type",
+            "type": "string",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "expires",
+            "type": "date",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "has_chip",
+            "type": "boolean",
+            "position": 6,
+            "nullable": true
+          },
+          {
+            "name": "num_cards_issued",
+            "type": "int",
+            "position": 7,
+            "nullable": true
+          },
+          {
+            "name": "credit_limit",
+            "type": "decimal(18,2)",
+            "position": 8,
+            "nullable": true
+          },
+          {
+            "name": "acct_open_date",
+            "type": "date",
+            "position": 9,
+            "nullable": true
+          },
+          {
+            "name": "year_pin_last_changed",
+            "type": "int",
+            "position": 10,
+            "nullable": true
+          },
+          {
+            "name": "card_on_dark_web",
+            "type": "boolean",
+            "position": 11,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": 606361,
+        "file_count": 1,
+        "last_modified_at": "2026-11-28T22:52:46+00:00",
+        "delta_version": 0,
+        "last_commit_at": "2026-11-28T22:52:46+00:00",
+        "last_operation": "WRITE",
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "silver.transactions_batch",
+      "declarative": {
+        "dataset_id": "silver.transactions_batch",
+        "name": "transactions_batch",
+        "layer": "silver",
+        "object_type": "table",
+        "storage_format": "delta",
+        "location": "s3a://silver/transactions_batch",
+        "description": "Transactions batch nettoyées, typées, pseudonymisées et référentiellement contrôlées.",
+        "producers": [
+          "processing/silver/process_batch.py",
+          "processing/silver/transaction_transformations.py"
+        ],
+        "sources": [
+          "bronze.transactions_batch",
+          "silver.users",
+          "silver.cards",
+          "silver.mcc"
+        ],
+        "partition_columns": [
+          "year"
+        ],
+        "classification": "restricted",
+        "owner_role": "data-engineering",
+        "contains_personal_data": true,
+        "pseudonymized": true,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "id",
+            "type": "string",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "date",
+            "type": "timestamp",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "client_id",
+            "type": "string",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "card_id",
+            "type": "string",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "amount",
+            "type": "decimal(18,2)",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "use_chip",
+            "type": "string",
+            "position": 6,
+            "nullable": true
+          },
+          {
+            "name": "merchant_id",
+            "type": "string",
+            "position": 7,
+            "nullable": true
+          },
+          {
+            "name": "merchant_city",
+            "type": "string",
+            "position": 8,
+            "nullable": true
+          },
+          {
+            "name": "merchant_state",
+            "type": "string",
+            "position": 9,
+            "nullable": true
+          },
+          {
+            "name": "zip",
+            "type": "string",
+            "position": 10,
+            "nullable": true
+          },
+          {
+            "name": "mcc",
+            "type": "string",
+            "position": 11,
+            "nullable": true
+          },
+          {
+            "name": "errors",
+            "type": "string",
+            "position": 12,
+            "nullable": true
+          },
+          {
+            "name": "year",
+            "type": "int",
+            "position": 13,
+            "nullable": true
+          },
+          {
+            "name": "_ingested_at",
+            "type": "timestamp",
+            "position": 14,
+            "nullable": true
+          },
+          {
+            "name": "_source_file",
+            "type": "string",
+            "position": 15,
+            "nullable": true
+          },
+          {
+            "name": "_ingestion_type",
+            "type": "string",
+            "position": 16,
+            "nullable": true
+          },
+          {
+            "name": "_processed_at",
+            "type": "timestamp",
+            "position": 17,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [
+          "year"
+        ],
+        "size_bytes": 109222939,
+        "file_count": 5,
+        "last_modified_at": "2026-11-28T23:11:37+00:00",
+        "delta_version": 0,
+        "last_commit_at": "2026-11-28T23:11:37+00:00",
+        "last_operation": "WRITE",
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "silver.transactions_stream",
+      "declarative": {
+        "dataset_id": "silver.transactions_stream",
+        "name": "transactions_stream",
+        "layer": "silver",
+        "object_type": "table",
+        "storage_format": "delta",
+        "location": "s3a://silver/transactions_stream",
+        "description": "Transactions streaming nettoyées et pseudonymisées avec métadonnées CDC conservées.",
+        "producers": [
+          "processing/silver/process_stream.py",
+          "processing/silver/transaction_transformations.py"
+        ],
+        "sources": [
+          "bronze.transactions_stream",
+          "silver.users",
+          "silver.cards",
+          "silver.mcc"
+        ],
+        "partition_columns": [
+          "year"
+        ],
+        "classification": "restricted",
+        "owner_role": "data-engineering",
+        "contains_personal_data": true,
+        "pseudonymized": true,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "id",
+            "type": "string",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "date",
+            "type": "timestamp",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "client_id",
+            "type": "string",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "card_id",
+            "type": "string",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "amount",
+            "type": "decimal(18,2)",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "use_chip",
+            "type": "string",
+            "position": 6,
+            "nullable": true
+          },
+          {
+            "name": "merchant_id",
+            "type": "string",
+            "position": 7,
+            "nullable": true
+          },
+          {
+            "name": "merchant_city",
+            "type": "string",
+            "position": 8,
+            "nullable": true
+          },
+          {
+            "name": "merchant_state",
+            "type": "string",
+            "position": 9,
+            "nullable": true
+          },
+          {
+            "name": "zip",
+            "type": "string",
+            "position": 10,
+            "nullable": true
+          },
+          {
+            "name": "mcc",
+            "type": "string",
+            "position": 11,
+            "nullable": true
+          },
+          {
+            "name": "errors",
+            "type": "string",
+            "position": 12,
+            "nullable": true
+          },
+          {
+            "name": "_kafka_topic",
+            "type": "string",
+            "position": 13,
+            "nullable": true
+          },
+          {
+            "name": "_kafka_partition",
+            "type": "int",
+            "position": 14,
+            "nullable": true
+          },
+          {
+            "name": "_kafka_offset",
+            "type": "bigint",
+            "position": 15,
+            "nullable": true
+          },
+          {
+            "name": "_kafka_timestamp",
+            "type": "timestamp",
+            "position": 16,
+            "nullable": true
+          },
+          {
+            "name": "_cdc_op",
+            "type": "string",
+            "position": 17,
+            "nullable": true
+          },
+          {
+            "name": "_cdc_ts_ms",
+            "type": "bigint",
+            "position": 18,
+            "nullable": true
+          },
+          {
+            "name": "year",
+            "type": "int",
+            "position": 19,
+            "nullable": true
+          },
+          {
+            "name": "_ingested_at",
+            "type": "timestamp",
+            "position": 20,
+            "nullable": true
+          },
+          {
+            "name": "_ingestion_type",
+            "type": "string",
+            "position": 21,
+            "nullable": true
+          },
+          {
+            "name": "_processed_at",
+            "type": "timestamp",
+            "position": 22,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [
+          "year"
+        ],
+        "size_bytes": 36172925,
+        "file_count": 12,
+        "last_modified_at": "2026-11-28T23:49:18+00:00",
+        "delta_version": 0,
+        "last_commit_at": "2026-11-28T23:49:18+00:00",
+        "last_operation": "WRITE",
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "silver.labels_batch",
+      "declarative": {
+        "dataset_id": "silver.labels_batch",
+        "name": "labels_batch",
+        "layer": "silver",
+        "object_type": "table",
+        "storage_format": "delta",
+        "location": "s3a://silver/labels_batch",
+        "description": "Labels batch nettoyés et validés après contrôle des transactions correspondantes.",
+        "producers": [
+          "processing/silver/process_labels.py"
+        ],
+        "sources": [
+          "bronze.labels_batch",
+          "silver.transactions_batch"
+        ],
+        "partition_columns": [],
+        "classification": "restricted",
+        "owner_role": "data-quality",
+        "contains_personal_data": true,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "transaction_id",
+            "type": "string",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "is_fraud",
+            "type": "int",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "_ingested_at",
+            "type": "timestamp",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "_ingestion_type",
+            "type": "string",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "_source_file",
+            "type": "string",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "_processed_at",
+            "type": "timestamp",
+            "position": 6,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": 27367889,
+        "file_count": 2,
+        "last_modified_at": "2026-11-29T00:17:12+00:00",
+        "delta_version": 0,
+        "last_commit_at": "2026-11-29T00:17:12+00:00",
+        "last_operation": "WRITE",
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "silver.labels_stream",
+      "declarative": {
+        "dataset_id": "silver.labels_stream",
+        "name": "labels_stream",
+        "layer": "silver",
+        "object_type": "table",
+        "storage_format": "delta",
+        "location": "s3a://silver/labels_stream",
+        "description": "Labels streaming nettoyés et validés après contrôle des transactions correspondantes.",
+        "producers": [
+          "processing/silver/process_labels.py"
+        ],
+        "sources": [
+          "bronze.labels_stream",
+          "silver.transactions_stream"
+        ],
+        "partition_columns": [],
+        "classification": "restricted",
+        "owner_role": "data-quality",
+        "contains_personal_data": true,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "transaction_id",
+            "type": "string",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "is_fraud",
+            "type": "int",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "_ingested_at",
+            "type": "timestamp",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "_ingestion_type",
+            "type": "string",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "_source_file",
+            "type": "string",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "_processed_at",
+            "type": "timestamp",
+            "position": 6,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": 5095634,
+        "file_count": 2,
+        "last_modified_at": "2026-11-29T00:17:34+00:00",
+        "delta_version": 0,
+        "last_commit_at": "2026-11-29T00:17:34+00:00",
+        "last_operation": "WRITE",
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "silver.quality.validation_results",
+      "declarative": {
+        "dataset_id": "silver.quality.validation_results",
+        "name": "validation_results",
+        "layer": "silver",
+        "object_type": "table",
+        "storage_format": "delta",
+        "location": "s3a://silver/_quality/validation_results",
+        "description": "Historique des validations Great Expectations sans données bancaires individuelles.",
+        "producers": [
+          "quality/validator.py",
+          "quality/reporting.py"
+        ],
+        "sources": [
+          "Silver datasets validated by processing scripts"
+        ],
+        "partition_columns": [],
+        "classification": "internal",
+        "owner_role": "data-quality",
+        "contains_personal_data": false,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "validation_id",
+            "type": "string",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "validation_name",
+            "type": "string",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "validated_at",
+            "type": "timestamp",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "evaluated_expectations",
+            "type": "int",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "successful_expectations",
+            "type": "int",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "unsuccessful_expectations",
+            "type": "int",
+            "position": 6,
+            "nullable": true
+          },
+          {
+            "name": "success_percent",
+            "type": "double",
+            "position": 7,
+            "nullable": true
+          },
+          {
+            "name": "success",
+            "type": "boolean",
+            "position": 8,
+            "nullable": true
+          },
+          {
+            "name": "failed_rules",
+            "type": "array<string>",
+            "position": 9,
+            "nullable": true
+          },
+          {
+            "name": "duration_seconds",
+            "type": "double",
+            "position": 10,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": 3319,
+        "file_count": 1,
+        "last_modified_at": "2026-11-29T00:31:08+00:00",
+        "delta_version": 0,
+        "last_commit_at": "2026-11-29T00:31:08+00:00",
+        "last_operation": "WRITE",
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "gold.dim_date",
+      "declarative": {
+        "dataset_id": "gold.dim_date",
+        "name": "dim_date",
+        "layer": "gold",
+        "object_type": "table",
+        "storage_format": "delta",
+        "location": "s3a://gold/dim_date",
+        "description": "Dimension calendrier utilisée par les analyses temporelles.",
+        "producers": [
+          "processing/gold/build_dimensions.py"
+        ],
+        "sources": [
+          "generated calendar sequence in build_dimensions.py"
+        ],
+        "partition_columns": [],
+        "classification": "internal",
+        "owner_role": "analytics",
+        "contains_personal_data": false,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "date_key",
+            "type": "int",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "full_date",
+            "type": "date",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "year",
+            "type": "int",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "quarter",
+            "type": "int",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "month",
+            "type": "int",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "month_name",
+            "type": "string",
+            "position": 6,
+            "nullable": true
+          },
+          {
+            "name": "day",
+            "type": "int",
+            "position": 7,
+            "nullable": true
+          },
+          {
+            "name": "day_of_week",
+            "type": "int",
+            "position": 8,
+            "nullable": true
+          },
+          {
+            "name": "day_name",
+            "type": "string",
+            "position": 9,
+            "nullable": true
+          },
+          {
+            "name": "is_weekend",
+            "type": "boolean",
+            "position": 10,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": 18465,
+        "file_count": 1,
+        "last_modified_at": "2026-11-29T00:45:19+00:00",
+        "delta_version": 0,
+        "last_commit_at": "2026-11-29T00:45:19+00:00",
+        "last_operation": "WRITE",
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "gold.dim_customer",
+      "declarative": {
+        "dataset_id": "gold.dim_customer",
+        "name": "dim_customer",
+        "layer": "gold",
+        "object_type": "table",
+        "storage_format": "delta",
+        "location": "s3a://gold/dim_customer",
+        "description": "Dimension client dérivée du référentiel Silver pseudonymisé.",
+        "producers": [
+          "processing/gold/build_dimensions.py"
+        ],
+        "sources": [
+          "silver.users"
+        ],
+        "partition_columns": [],
+        "classification": "confidential",
+        "owner_role": "analytics",
+        "contains_personal_data": true,
+        "pseudonymized": true,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "client_id",
+            "type": "string",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "current_age",
+            "type": "int",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "retirement_age",
+            "type": "int",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "birth_year",
+            "type": "int",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "birth_month",
+            "type": "int",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "gender",
+            "type": "string",
+            "position": 6,
+            "nullable": true
+          },
+          {
+            "name": "per_capita_income",
+            "type": "decimal(18,2)",
+            "position": 7,
+            "nullable": true
+          },
+          {
+            "name": "yearly_income",
+            "type": "decimal(18,2)",
+            "position": 8,
+            "nullable": true
+          },
+          {
+            "name": "total_debt",
+            "type": "decimal(18,2)",
+            "position": 9,
+            "nullable": true
+          },
+          {
+            "name": "credit_score",
+            "type": "int",
+            "position": 10,
+            "nullable": true
+          },
+          {
+            "name": "num_credit_cards",
+            "type": "int",
+            "position": 11,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": 173318,
+        "file_count": 1,
+        "last_modified_at": "2026-11-29T00:45:23+00:00",
+        "delta_version": 0,
+        "last_commit_at": "2026-11-29T00:45:23+00:00",
+        "last_operation": "WRITE",
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "gold.dim_card",
+      "declarative": {
+        "dataset_id": "gold.dim_card",
+        "name": "dim_card",
+        "layer": "gold",
+        "object_type": "table",
+        "storage_format": "delta",
+        "location": "s3a://gold/dim_card",
+        "description": "Dimension carte pseudonymisée avec relation vers le client.",
+        "producers": [
+          "processing/gold/build_dimensions.py"
+        ],
+        "sources": [
+          "silver.cards",
+          "gold.dim_customer"
+        ],
+        "partition_columns": [],
+        "classification": "confidential",
+        "owner_role": "analytics",
+        "contains_personal_data": true,
+        "pseudonymized": true,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "card_id",
+            "type": "string",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "client_id",
+            "type": "string",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "card_brand",
+            "type": "string",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "card_type",
+            "type": "string",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "expires",
+            "type": "date",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "has_chip",
+            "type": "boolean",
+            "position": 6,
+            "nullable": true
+          },
+          {
+            "name": "num_cards_issued",
+            "type": "int",
+            "position": 7,
+            "nullable": true
+          },
+          {
+            "name": "credit_limit",
+            "type": "decimal(18,2)",
+            "position": 8,
+            "nullable": true
+          },
+          {
+            "name": "acct_open_date",
+            "type": "date",
+            "position": 9,
+            "nullable": true
+          },
+          {
+            "name": "year_pin_last_changed",
+            "type": "int",
+            "position": 10,
+            "nullable": true
+          },
+          {
+            "name": "card_on_dark_web",
+            "type": "boolean",
+            "position": 11,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": 606376,
+        "file_count": 1,
+        "last_modified_at": "2026-11-29T00:45:26+00:00",
+        "delta_version": 0,
+        "last_commit_at": "2026-11-29T00:45:26+00:00",
+        "last_operation": "WRITE",
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "gold.dim_mcc",
+      "declarative": {
+        "dataset_id": "gold.dim_mcc",
+        "name": "dim_mcc",
+        "layer": "gold",
+        "object_type": "table",
+        "storage_format": "delta",
+        "location": "s3a://gold/dim_mcc",
+        "description": "Dimension métier des catégories MCC.",
+        "producers": [
+          "processing/gold/build_dimensions.py"
+        ],
+        "sources": [
+          "silver.mcc"
+        ],
+        "partition_columns": [],
+        "classification": "internal",
+        "owner_role": "analytics",
+        "contains_personal_data": false,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "mcc",
+            "type": "string",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "position": 2,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": 4770,
+        "file_count": 2,
+        "last_modified_at": "2026-11-29T00:45:29+00:00",
+        "delta_version": 0,
+        "last_commit_at": "2026-11-29T00:45:29+00:00",
+        "last_operation": "WRITE",
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "gold.fact_transactions",
+      "declarative": {
+        "dataset_id": "gold.fact_transactions",
+        "name": "fact_transactions",
+        "layer": "gold",
+        "object_type": "table",
+        "storage_format": "delta",
+        "location": "s3a://gold/fact_transactions",
+        "description": "Table de faits transactionnelle réconciliant les branches batch et streaming.",
+        "producers": [
+          "processing/gold/build_fact.py",
+          "processing/gold/process_stream.py",
+          "processing/gold/update_labels.py"
+        ],
+        "sources": [
+          "silver.transactions_batch",
+          "silver.transactions_stream",
+          "silver.labels_batch",
+          "silver.labels_stream",
+          "gold.dim_date",
+          "gold.dim_customer",
+          "gold.dim_card",
+          "gold.dim_mcc"
+        ],
+        "partition_columns": [
+          "year"
+        ],
+        "classification": "restricted",
+        "owner_role": "analytics",
+        "contains_personal_data": true,
+        "pseudonymized": true,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "transaction_id",
+            "type": "string",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "transaction_date",
+            "type": "timestamp",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "date_key",
+            "type": "int",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "client_id",
+            "type": "string",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "card_id",
+            "type": "string",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "mcc",
+            "type": "string",
+            "position": 6,
+            "nullable": true
+          },
+          {
+            "name": "amount",
+            "type": "decimal(18,2)",
+            "position": 7,
+            "nullable": true
+          },
+          {
+            "name": "use_chip",
+            "type": "string",
+            "position": 8,
+            "nullable": true
+          },
+          {
+            "name": "merchant_id",
+            "type": "string",
+            "position": 9,
+            "nullable": true
+          },
+          {
+            "name": "merchant_city",
+            "type": "string",
+            "position": 10,
+            "nullable": true
+          },
+          {
+            "name": "merchant_state",
+            "type": "string",
+            "position": 11,
+            "nullable": true
+          },
+          {
+            "name": "zip",
+            "type": "string",
+            "position": 12,
+            "nullable": true
+          },
+          {
+            "name": "errors",
+            "type": "string",
+            "position": 13,
+            "nullable": true
+          },
+          {
+            "name": "year",
+            "type": "int",
+            "position": 14,
+            "nullable": true
+          },
+          {
+            "name": "_ingestion_type",
+            "type": "string",
+            "position": 15,
+            "nullable": true
+          },
+          {
+            "name": "_processed_at",
+            "type": "timestamp",
+            "position": 16,
+            "nullable": true
+          },
+          {
+            "name": "is_fraud",
+            "type": "int",
+            "position": 17,
+            "nullable": true
+          },
+          {
+            "name": "_gold_processed_at",
+            "type": "timestamp",
+            "position": 18,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [
+          "year"
+        ],
+        "size_bytes": 135777296,
+        "file_count": 5,
+        "last_modified_at": "2026-11-29T01:43:22+00:00",
+        "delta_version": 1,
+        "last_commit_at": "2026-11-29T01:43:22+00:00",
+        "last_operation": "MERGE",
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "gold.cube_fraud",
+      "declarative": {
+        "dataset_id": "gold.cube_fraud",
+        "name": "cube_fraud",
+        "layer": "gold",
+        "object_type": "table",
+        "storage_format": "delta",
+        "location": "s3a://gold/cube_fraud",
+        "description": "Cube OLAP des transactions, labels, montants et fraudes par niveaux temporels et métier.",
+        "producers": [
+          "processing/gold/build_cube.py"
+        ],
+        "sources": [
+          "gold.fact_transactions"
+        ],
+        "partition_columns": [],
+        "classification": "confidential",
+        "owner_role": "analytics",
+        "contains_personal_data": false,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "year",
+            "type": "int",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "quarter",
+            "type": "int",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "month",
+            "type": "int",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "use_chip",
+            "type": "string",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "mcc",
+            "type": "string",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "grouping_id",
+            "type": "bigint",
+            "position": 6,
+            "nullable": true
+          },
+          {
+            "name": "time_level",
+            "type": "string",
+            "position": 7,
+            "nullable": true
+          },
+          {
+            "name": "total_transactions",
+            "type": "bigint",
+            "position": 8,
+            "nullable": true
+          },
+          {
+            "name": "total_amount",
+            "type": "decimal(28,2)",
+            "position": 9,
+            "nullable": true
+          },
+          {
+            "name": "avg_amount",
+            "type": "decimal(22,6)",
+            "position": 10,
+            "nullable": true
+          },
+          {
+            "name": "labeled_transactions",
+            "type": "bigint",
+            "position": 11,
+            "nullable": true
+          },
+          {
+            "name": "fraud_count",
+            "type": "bigint",
+            "position": 12,
+            "nullable": true
+          },
+          {
+            "name": "non_fraud_count",
+            "type": "bigint",
+            "position": 13,
+            "nullable": true
+          },
+          {
+            "name": "unknown_count",
+            "type": "bigint",
+            "position": 14,
+            "nullable": true
+          },
+          {
+            "name": "fraud_amount",
+            "type": "decimal(28,2)",
+            "position": 15,
+            "nullable": true
+          },
+          {
+            "name": "fraud_rate_pct",
+            "type": "decimal(31,6)",
+            "position": 16,
+            "nullable": true
+          },
+          {
+            "name": "label_coverage_pct",
+            "type": "decimal(31,6)",
+            "position": 17,
+            "nullable": true
+          },
+          {
+            "name": "error_count",
+            "type": "bigint",
+            "position": 18,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": 1019170,
+        "file_count": 4,
+        "last_modified_at": "2026-12-05T19:58:19+00:00",
+        "delta_version": 1,
+        "last_commit_at": "2026-12-05T19:58:19+00:00",
+        "last_operation": "WRITE",
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "gold.ml_features",
+      "declarative": {
+        "dataset_id": "gold.ml_features",
+        "name": "ml_features",
+        "layer": "gold",
+        "object_type": "table",
+        "storage_format": "delta",
+        "location": "s3a://gold/ml_features",
+        "description": "Vecteur de 16 variables comportementales et transactionnelles pour le Machine Learning.",
+        "producers": [
+          "machine_learning/features/build_features.py"
+        ],
+        "sources": [
+          "gold.fact_transactions"
+        ],
+        "partition_columns": [
+          "year"
+        ],
+        "classification": "restricted",
+        "owner_role": "ml-engineering",
+        "contains_personal_data": true,
+        "pseudonymized": true,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "transaction_id",
+            "type": "string",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "transaction_date",
+            "type": "timestamp",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "client_id",
+            "type": "string",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "card_id",
+            "type": "string",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "year",
+            "type": "int",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "is_fraud",
+            "type": "int",
+            "position": 6,
+            "nullable": true
+          },
+          {
+            "name": "amount_feature",
+            "type": "decimal(18,2)",
+            "position": 7,
+            "nullable": true
+          },
+          {
+            "name": "amount_abs",
+            "type": "decimal(18,2)",
+            "position": 8,
+            "nullable": true
+          },
+          {
+            "name": "transaction_hour",
+            "type": "int",
+            "position": 9,
+            "nullable": true
+          },
+          {
+            "name": "transaction_day_of_week",
+            "type": "int",
+            "position": 10,
+            "nullable": true
+          },
+          {
+            "name": "is_weekend",
+            "type": "int",
+            "position": 11,
+            "nullable": true
+          },
+          {
+            "name": "is_night",
+            "type": "int",
+            "position": 12,
+            "nullable": true
+          },
+          {
+            "name": "client_txn_count_before",
+            "type": "bigint",
+            "position": 13,
+            "nullable": true
+          },
+          {
+            "name": "client_amount_sum_before",
+            "type": "decimal(28,2)",
+            "position": 14,
+            "nullable": true
+          },
+          {
+            "name": "client_avg_amount_before",
+            "type": "decimal(22,6)",
+            "position": 15,
+            "nullable": true
+          },
+          {
+            "name": "client_txn_count_24h",
+            "type": "bigint",
+            "position": 16,
+            "nullable": true
+          },
+          {
+            "name": "card_txn_count_24h",
+            "type": "bigint",
+            "position": 17,
+            "nullable": true
+          },
+          {
+            "name": "merchant_txn_count_before",
+            "type": "bigint",
+            "position": 18,
+            "nullable": true
+          },
+          {
+            "name": "merchant_amount_sum_before",
+            "type": "decimal(28,2)",
+            "position": 19,
+            "nullable": true
+          },
+          {
+            "name": "merchant_avg_amount_before",
+            "type": "decimal(22,6)",
+            "position": 20,
+            "nullable": true
+          },
+          {
+            "name": "mcc_txn_count_24h",
+            "type": "bigint",
+            "position": 21,
+            "nullable": true
+          },
+          {
+            "name": "errors_present",
+            "type": "int",
+            "position": 22,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [
+          "year"
+        ],
+        "size_bytes": 340887882,
+        "file_count": 20,
+        "last_modified_at": "2026-11-29T02:19:30+00:00",
+        "delta_version": 0,
+        "last_commit_at": "2026-11-29T02:19:30+00:00",
+        "last_operation": "WRITE",
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "gold.fraud_predictions",
+      "declarative": {
+        "dataset_id": "gold.fraud_predictions",
+        "name": "fraud_predictions",
+        "layer": "gold",
+        "object_type": "table",
+        "storage_format": "delta",
+        "location": "s3a://gold/fraud_predictions",
+        "description": "Scores et décisions batch du modèle de détection de fraude.",
+        "producers": [
+          "machine_learning/inference/predict.py"
+        ],
+        "sources": [
+          "gold.ml_features",
+          "MLflow selected model reference"
+        ],
+        "partition_columns": [
+          "year"
+        ],
+        "classification": "restricted",
+        "owner_role": "ml-engineering",
+        "contains_personal_data": true,
+        "pseudonymized": true,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "transaction_id",
+            "type": "string",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "transaction_date",
+            "type": "timestamp",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "year",
+            "type": "int",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "is_fraud",
+            "type": "double",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "fraud_score",
+            "type": "double",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "predicted_fraud",
+            "type": "int",
+            "position": 6,
+            "nullable": true
+          },
+          {
+            "name": "threshold",
+            "type": "double",
+            "position": 7,
+            "nullable": true
+          },
+          {
+            "name": "model_name",
+            "type": "string",
+            "position": 8,
+            "nullable": true
+          },
+          {
+            "name": "model_run_id",
+            "type": "string",
+            "position": 9,
+            "nullable": true
+          },
+          {
+            "name": "selection_run_id",
+            "type": "string",
+            "position": 10,
+            "nullable": true
+          },
+          {
+            "name": "features_delta_version",
+            "type": "bigint",
+            "position": 11,
+            "nullable": true
+          },
+          {
+            "name": "prediction_context",
+            "type": "string",
+            "position": 12,
+            "nullable": true
+          },
+          {
+            "name": "_predicted_at",
+            "type": "timestamp",
+            "position": 13,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [
+          "year"
+        ],
+        "size_bytes": 92159427,
+        "file_count": 16,
+        "last_modified_at": "2026-11-29T13:59:12+00:00",
+        "delta_version": 0,
+        "last_commit_at": "2026-11-29T13:59:12+00:00",
+        "last_operation": "WRITE",
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "bi.bi_cube_fraud",
+      "declarative": {
+        "dataset_id": "bi.bi_cube_fraud",
+        "name": "bi_cube_fraud",
+        "layer": "postgresql_bi",
+        "object_type": "table",
+        "storage_format": "postgresql",
+        "location": "postgresql://postgres:5432/fraudanalytics_bi.public.bi_cube_fraud",
+        "description": "Copie décisionnelle agrégée du cube Gold.",
+        "producers": [
+          "dashboards/superset/publish_bi.py"
+        ],
+        "sources": [
+          "gold.cube_fraud"
+        ],
+        "partition_columns": [],
+        "classification": "confidential",
+        "owner_role": "bi-publisher",
+        "contains_personal_data": false,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "year",
+            "type": "integer",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "quarter",
+            "type": "integer",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "month",
+            "type": "integer",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "use_chip",
+            "type": "text",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "mcc",
+            "type": "text",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "grouping_id",
+            "type": "bigint",
+            "position": 6,
+            "nullable": true
+          },
+          {
+            "name": "time_level",
+            "type": "text",
+            "position": 7,
+            "nullable": true
+          },
+          {
+            "name": "total_transactions",
+            "type": "bigint",
+            "position": 8,
+            "nullable": true
+          },
+          {
+            "name": "total_amount",
+            "type": "numeric",
+            "position": 9,
+            "nullable": true
+          },
+          {
+            "name": "avg_amount",
+            "type": "numeric",
+            "position": 10,
+            "nullable": true
+          },
+          {
+            "name": "labeled_transactions",
+            "type": "bigint",
+            "position": 11,
+            "nullable": true
+          },
+          {
+            "name": "fraud_count",
+            "type": "bigint",
+            "position": 12,
+            "nullable": true
+          },
+          {
+            "name": "non_fraud_count",
+            "type": "bigint",
+            "position": 13,
+            "nullable": true
+          },
+          {
+            "name": "unknown_count",
+            "type": "bigint",
+            "position": 14,
+            "nullable": true
+          },
+          {
+            "name": "fraud_amount",
+            "type": "numeric",
+            "position": 15,
+            "nullable": true
+          },
+          {
+            "name": "fraud_rate_pct",
+            "type": "numeric",
+            "position": 16,
+            "nullable": true
+          },
+          {
+            "name": "label_coverage_pct",
+            "type": "numeric",
+            "position": 17,
+            "nullable": true
+          },
+          {
+            "name": "error_count",
+            "type": "bigint",
+            "position": 18,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": 9347072,
+        "file_count": null,
+        "last_modified_at": null,
+        "delta_version": null,
+        "last_commit_at": null,
+        "last_operation": null,
+        "row_count": 29234,
+        "row_count_accuracy": "estimated",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "bi.bi_dim_mcc",
+      "declarative": {
+        "dataset_id": "bi.bi_dim_mcc",
+        "name": "bi_dim_mcc",
+        "layer": "postgresql_bi",
+        "object_type": "table",
+        "storage_format": "postgresql",
+        "location": "postgresql://postgres:5432/fraudanalytics_bi.public.bi_dim_mcc",
+        "description": "Référentiel MCC publié pour Superset.",
+        "producers": [
+          "dashboards/superset/publish_bi.py"
+        ],
+        "sources": [
+          "gold.dim_mcc"
+        ],
+        "partition_columns": [],
+        "classification": "internal",
+        "owner_role": "bi-publisher",
+        "contains_personal_data": false,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "mcc",
+            "type": "text",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "description",
+            "type": "text",
+            "position": 2,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": 57344,
+        "file_count": null,
+        "last_modified_at": null,
+        "delta_version": null,
+        "last_commit_at": null,
+        "last_operation": null,
+        "row_count": 109,
+        "row_count_accuracy": "estimated",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "bi.bi_ml_alerts",
+      "declarative": {
+        "dataset_id": "bi.bi_ml_alerts",
+        "name": "bi_ml_alerts",
+        "layer": "postgresql_bi",
+        "object_type": "table",
+        "storage_format": "postgresql",
+        "location": "postgresql://postgres:5432/fraudanalytics_bi.public.bi_ml_alerts",
+        "description": "Agrégats des alertes ML par année, contexte et statut du label.",
+        "producers": [
+          "dashboards/superset/publish_bi.py"
+        ],
+        "sources": [
+          "gold.fraud_predictions"
+        ],
+        "partition_columns": [],
+        "classification": "confidential",
+        "owner_role": "bi-publisher",
+        "contains_personal_data": false,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "year",
+            "type": "integer",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "prediction_context",
+            "type": "text",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "label_status",
+            "type": "text",
+            "position": 3,
+            "nullable": false
+          },
+          {
+            "name": "transaction_count",
+            "type": "bigint",
+            "position": 4,
+            "nullable": false
+          },
+          {
+            "name": "alert_count",
+            "type": "bigint",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "non_alert_count",
+            "type": "bigint",
+            "position": 6,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": 16384,
+        "file_count": null,
+        "last_modified_at": null,
+        "delta_version": null,
+        "last_commit_at": null,
+        "last_operation": null,
+        "row_count": 15,
+        "row_count_accuracy": "estimated",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "bi.bi_model_performance",
+      "declarative": {
+        "dataset_id": "bi.bi_model_performance",
+        "name": "bi_model_performance",
+        "layer": "postgresql_bi",
+        "object_type": "table",
+        "storage_format": "postgresql",
+        "location": "postgresql://postgres:5432/fraudanalytics_bi.public.bi_model_performance",
+        "description": "Métriques et matrice de confusion du run ML final validé.",
+        "producers": [
+          "dashboards/superset/publish_bi.py"
+        ],
+        "sources": [
+          "MLflow final evaluation run"
+        ],
+        "partition_columns": [],
+        "classification": "internal",
+        "owner_role": "bi-publisher",
+        "contains_personal_data": false,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "final_run_id",
+            "type": "text",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "source_model_run_id",
+            "type": "text",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "model_name",
+            "type": "text",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "model_uri",
+            "type": "text",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "threshold",
+            "type": "double precision",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "test_period",
+            "type": "text",
+            "position": 6,
+            "nullable": true
+          },
+          {
+            "name": "delta_version",
+            "type": "bigint",
+            "position": 7,
+            "nullable": true
+          },
+          {
+            "name": "roc_auc",
+            "type": "double precision",
+            "position": 8,
+            "nullable": true
+          },
+          {
+            "name": "pr_auc",
+            "type": "double precision",
+            "position": 9,
+            "nullable": true
+          },
+          {
+            "name": "precision",
+            "type": "double precision",
+            "position": 10,
+            "nullable": true
+          },
+          {
+            "name": "recall",
+            "type": "double precision",
+            "position": 11,
+            "nullable": true
+          },
+          {
+            "name": "f1",
+            "type": "double precision",
+            "position": 12,
+            "nullable": true
+          },
+          {
+            "name": "accuracy",
+            "type": "double precision",
+            "position": 13,
+            "nullable": true
+          },
+          {
+            "name": "false_positive_rate",
+            "type": "double precision",
+            "position": 14,
+            "nullable": true
+          },
+          {
+            "name": "tp",
+            "type": "bigint",
+            "position": 15,
+            "nullable": true
+          },
+          {
+            "name": "tn",
+            "type": "bigint",
+            "position": 16,
+            "nullable": true
+          },
+          {
+            "name": "fp",
+            "type": "bigint",
+            "position": 17,
+            "nullable": true
+          },
+          {
+            "name": "fn",
+            "type": "bigint",
+            "position": 18,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": 16384,
+        "file_count": null,
+        "last_modified_at": null,
+        "delta_version": null,
+        "last_commit_at": null,
+        "last_operation": null,
+        "row_count": 1,
+        "row_count_accuracy": "estimated",
+        "object_type": "table"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "bi.v_kpi_global",
+      "declarative": {
+        "dataset_id": "bi.v_kpi_global",
+        "name": "v_kpi_global",
+        "layer": "postgresql_bi",
+        "object_type": "view",
+        "storage_format": "postgresql",
+        "location": "postgresql://postgres:5432/fraudanalytics_bi.public.v_kpi_global",
+        "description": "KPI globaux issus du niveau global du cube.",
+        "producers": [
+          "dashboards/superset/views.sql",
+          "dashboards/superset/publish_bi.py"
+        ],
+        "sources": [
+          "bi.bi_cube_fraud"
+        ],
+        "partition_columns": [],
+        "classification": "internal",
+        "owner_role": "bi-publisher",
+        "contains_personal_data": false,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "grouping_id",
+            "type": "bigint",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "total_transactions",
+            "type": "bigint",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "total_amount",
+            "type": "numeric",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "avg_amount",
+            "type": "numeric",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "labeled_transactions",
+            "type": "bigint",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "fraud_count",
+            "type": "bigint",
+            "position": 6,
+            "nullable": true
+          },
+          {
+            "name": "non_fraud_count",
+            "type": "bigint",
+            "position": 7,
+            "nullable": true
+          },
+          {
+            "name": "unknown_count",
+            "type": "bigint",
+            "position": 8,
+            "nullable": true
+          },
+          {
+            "name": "fraud_rate_pct",
+            "type": "numeric",
+            "position": 9,
+            "nullable": true
+          },
+          {
+            "name": "label_coverage_pct",
+            "type": "numeric",
+            "position": 10,
+            "nullable": true
+          },
+          {
+            "name": "error_count",
+            "type": "bigint",
+            "position": 11,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": null,
+        "file_count": null,
+        "last_modified_at": null,
+        "delta_version": null,
+        "last_commit_at": null,
+        "last_operation": null,
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "view"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "bi.v_kpi_annual",
+      "declarative": {
+        "dataset_id": "bi.v_kpi_annual",
+        "name": "v_kpi_annual",
+        "layer": "postgresql_bi",
+        "object_type": "view",
+        "storage_format": "postgresql",
+        "location": "postgresql://postgres:5432/fraudanalytics_bi.public.v_kpi_annual",
+        "description": "KPI annuels du cube sans double comptage.",
+        "producers": [
+          "dashboards/superset/views.sql",
+          "dashboards/superset/publish_bi.py"
+        ],
+        "sources": [
+          "bi.bi_cube_fraud"
+        ],
+        "partition_columns": [],
+        "classification": "internal",
+        "owner_role": "bi-publisher",
+        "contains_personal_data": false,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "year",
+            "type": "integer",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "grouping_id",
+            "type": "bigint",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "total_transactions",
+            "type": "bigint",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "total_amount",
+            "type": "numeric",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "avg_amount",
+            "type": "numeric",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "labeled_transactions",
+            "type": "bigint",
+            "position": 6,
+            "nullable": true
+          },
+          {
+            "name": "fraud_count",
+            "type": "bigint",
+            "position": 7,
+            "nullable": true
+          },
+          {
+            "name": "non_fraud_count",
+            "type": "bigint",
+            "position": 8,
+            "nullable": true
+          },
+          {
+            "name": "unknown_count",
+            "type": "bigint",
+            "position": 9,
+            "nullable": true
+          },
+          {
+            "name": "fraud_rate_pct",
+            "type": "numeric",
+            "position": 10,
+            "nullable": true
+          },
+          {
+            "name": "label_coverage_pct",
+            "type": "numeric",
+            "position": 11,
+            "nullable": true
+          },
+          {
+            "name": "error_count",
+            "type": "bigint",
+            "position": 12,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": null,
+        "file_count": null,
+        "last_modified_at": null,
+        "delta_version": null,
+        "last_commit_at": null,
+        "last_operation": null,
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "view"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "bi.v_kpi_monthly",
+      "declarative": {
+        "dataset_id": "bi.v_kpi_monthly",
+        "name": "v_kpi_monthly",
+        "layer": "postgresql_bi",
+        "object_type": "view",
+        "storage_format": "postgresql",
+        "location": "postgresql://postgres:5432/fraudanalytics_bi.public.v_kpi_monthly",
+        "description": "KPI mensuels du cube.",
+        "producers": [
+          "dashboards/superset/views.sql",
+          "dashboards/superset/publish_bi.py"
+        ],
+        "sources": [
+          "bi.bi_cube_fraud"
+        ],
+        "partition_columns": [],
+        "classification": "internal",
+        "owner_role": "bi-publisher",
+        "contains_personal_data": false,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "month_start",
+            "type": "date",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "year",
+            "type": "integer",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "quarter",
+            "type": "integer",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "month",
+            "type": "integer",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "grouping_id",
+            "type": "bigint",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "total_transactions",
+            "type": "bigint",
+            "position": 6,
+            "nullable": true
+          },
+          {
+            "name": "total_amount",
+            "type": "numeric",
+            "position": 7,
+            "nullable": true
+          },
+          {
+            "name": "avg_amount",
+            "type": "numeric",
+            "position": 8,
+            "nullable": true
+          },
+          {
+            "name": "labeled_transactions",
+            "type": "bigint",
+            "position": 9,
+            "nullable": true
+          },
+          {
+            "name": "fraud_count",
+            "type": "bigint",
+            "position": 10,
+            "nullable": true
+          },
+          {
+            "name": "non_fraud_count",
+            "type": "bigint",
+            "position": 11,
+            "nullable": true
+          },
+          {
+            "name": "unknown_count",
+            "type": "bigint",
+            "position": 12,
+            "nullable": true
+          },
+          {
+            "name": "fraud_rate_pct",
+            "type": "numeric",
+            "position": 13,
+            "nullable": true
+          },
+          {
+            "name": "label_coverage_pct",
+            "type": "numeric",
+            "position": 14,
+            "nullable": true
+          },
+          {
+            "name": "error_count",
+            "type": "bigint",
+            "position": 15,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": null,
+        "file_count": null,
+        "last_modified_at": null,
+        "delta_version": null,
+        "last_commit_at": null,
+        "last_operation": null,
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "view"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "bi.v_payment_method",
+      "declarative": {
+        "dataset_id": "bi.v_payment_method",
+        "name": "v_payment_method",
+        "layer": "postgresql_bi",
+        "object_type": "view",
+        "storage_format": "postgresql",
+        "location": "postgresql://postgres:5432/fraudanalytics_bi.public.v_payment_method",
+        "description": "Analyse agrégée des modes de paiement.",
+        "producers": [
+          "dashboards/superset/views.sql",
+          "dashboards/superset/publish_bi.py"
+        ],
+        "sources": [
+          "bi.bi_cube_fraud"
+        ],
+        "partition_columns": [],
+        "classification": "internal",
+        "owner_role": "bi-publisher",
+        "contains_personal_data": false,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "use_chip",
+            "type": "text",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "total_transactions",
+            "type": "bigint",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "total_amount",
+            "type": "numeric",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "avg_amount",
+            "type": "numeric",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "labeled_transactions",
+            "type": "bigint",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "fraud_count",
+            "type": "bigint",
+            "position": 6,
+            "nullable": true
+          },
+          {
+            "name": "non_fraud_count",
+            "type": "bigint",
+            "position": 7,
+            "nullable": true
+          },
+          {
+            "name": "unknown_count",
+            "type": "bigint",
+            "position": 8,
+            "nullable": true
+          },
+          {
+            "name": "fraud_rate_pct",
+            "type": "numeric",
+            "position": 9,
+            "nullable": true
+          },
+          {
+            "name": "label_coverage_pct",
+            "type": "numeric",
+            "position": 10,
+            "nullable": true
+          },
+          {
+            "name": "error_count",
+            "type": "bigint",
+            "position": 11,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": null,
+        "file_count": null,
+        "last_modified_at": null,
+        "delta_version": null,
+        "last_commit_at": null,
+        "last_operation": null,
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "view"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "bi.v_mcc",
+      "declarative": {
+        "dataset_id": "bi.v_mcc",
+        "name": "v_mcc",
+        "layer": "postgresql_bi",
+        "object_type": "view",
+        "storage_format": "postgresql",
+        "location": "postgresql://postgres:5432/fraudanalytics_bi.public.v_mcc",
+        "description": "Analyse agrégée par catégorie MCC avec description métier.",
+        "producers": [
+          "dashboards/superset/views.sql",
+          "dashboards/superset/publish_bi.py"
+        ],
+        "sources": [
+          "bi.bi_cube_fraud",
+          "bi.bi_dim_mcc"
+        ],
+        "partition_columns": [],
+        "classification": "internal",
+        "owner_role": "bi-publisher",
+        "contains_personal_data": false,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "mcc",
+            "type": "text",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "description",
+            "type": "text",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "total_transactions",
+            "type": "bigint",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "total_amount",
+            "type": "numeric",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "avg_amount",
+            "type": "numeric",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "labeled_transactions",
+            "type": "bigint",
+            "position": 6,
+            "nullable": true
+          },
+          {
+            "name": "fraud_count",
+            "type": "bigint",
+            "position": 7,
+            "nullable": true
+          },
+          {
+            "name": "non_fraud_count",
+            "type": "bigint",
+            "position": 8,
+            "nullable": true
+          },
+          {
+            "name": "unknown_count",
+            "type": "bigint",
+            "position": 9,
+            "nullable": true
+          },
+          {
+            "name": "fraud_rate_pct",
+            "type": "numeric",
+            "position": 10,
+            "nullable": true
+          },
+          {
+            "name": "label_coverage_pct",
+            "type": "numeric",
+            "position": 11,
+            "nullable": true
+          },
+          {
+            "name": "error_count",
+            "type": "bigint",
+            "position": 12,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": null,
+        "file_count": null,
+        "last_modified_at": null,
+        "delta_version": null,
+        "last_commit_at": null,
+        "last_operation": null,
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "view"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "bi.v_label_coverage",
+      "declarative": {
+        "dataset_id": "bi.v_label_coverage",
+        "name": "v_label_coverage",
+        "layer": "postgresql_bi",
+        "object_type": "view",
+        "storage_format": "postgresql",
+        "location": "postgresql://postgres:5432/fraudanalytics_bi.public.v_label_coverage",
+        "description": "Couverture globale des labels de fraude.",
+        "producers": [
+          "dashboards/superset/views.sql",
+          "dashboards/superset/publish_bi.py"
+        ],
+        "sources": [
+          "bi.bi_cube_fraud"
+        ],
+        "partition_columns": [],
+        "classification": "internal",
+        "owner_role": "bi-publisher",
+        "contains_personal_data": false,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "grouping_id",
+            "type": "bigint",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "total_transactions",
+            "type": "bigint",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "labeled_transactions",
+            "type": "bigint",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "unknown_count",
+            "type": "bigint",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "label_coverage_pct",
+            "type": "numeric",
+            "position": 5,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": null,
+        "file_count": null,
+        "last_modified_at": null,
+        "delta_version": null,
+        "last_commit_at": null,
+        "last_operation": null,
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "view"
+      },
+      "status": "success",
+      "error": null
+    },
+    {
+      "dataset_id": "bi.v_fraud_analysis",
+      "declarative": {
+        "dataset_id": "bi.v_fraud_analysis",
+        "name": "v_fraud_analysis",
+        "layer": "postgresql_bi",
+        "object_type": "view",
+        "storage_format": "postgresql",
+        "location": "postgresql://postgres:5432/fraudanalytics_bi.public.v_fraud_analysis",
+        "description": "Analyse agrégée de la fraude par période, mode de paiement et MCC.",
+        "producers": [
+          "dashboards/superset/views.sql",
+          "dashboards/superset/publish_bi.py"
+        ],
+        "sources": [
+          "bi.bi_cube_fraud",
+          "bi.bi_dim_mcc"
+        ],
+        "partition_columns": [],
+        "classification": "internal",
+        "owner_role": "bi-publisher",
+        "contains_personal_data": false,
+        "pseudonymized": false,
+        "retention_policy": "pending_definition"
+      },
+      "technical": {
+        "columns": [
+          {
+            "name": "year",
+            "type": "integer",
+            "position": 1,
+            "nullable": true
+          },
+          {
+            "name": "quarter",
+            "type": "integer",
+            "position": 2,
+            "nullable": true
+          },
+          {
+            "name": "month",
+            "type": "integer",
+            "position": 3,
+            "nullable": true
+          },
+          {
+            "name": "use_chip",
+            "type": "text",
+            "position": 4,
+            "nullable": true
+          },
+          {
+            "name": "mcc",
+            "type": "text",
+            "position": 5,
+            "nullable": true
+          },
+          {
+            "name": "month_start",
+            "type": "date",
+            "position": 6,
+            "nullable": true
+          },
+          {
+            "name": "description",
+            "type": "text",
+            "position": 7,
+            "nullable": true
+          },
+          {
+            "name": "total_transactions",
+            "type": "bigint",
+            "position": 8,
+            "nullable": true
+          },
+          {
+            "name": "total_amount",
+            "type": "numeric",
+            "position": 9,
+            "nullable": true
+          },
+          {
+            "name": "avg_amount",
+            "type": "numeric",
+            "position": 10,
+            "nullable": true
+          },
+          {
+            "name": "labeled_transactions",
+            "type": "bigint",
+            "position": 11,
+            "nullable": true
+          },
+          {
+            "name": "fraud_count",
+            "type": "bigint",
+            "position": 12,
+            "nullable": true
+          },
+          {
+            "name": "non_fraud_count",
+            "type": "bigint",
+            "position": 13,
+            "nullable": true
+          },
+          {
+            "name": "unknown_count",
+            "type": "bigint",
+            "position": 14,
+            "nullable": true
+          },
+          {
+            "name": "fraud_rate_pct",
+            "type": "numeric",
+            "position": 15,
+            "nullable": true
+          },
+          {
+            "name": "label_coverage_pct",
+            "type": "numeric",
+            "position": 16,
+            "nullable": true
+          },
+          {
+            "name": "error_count",
+            "type": "bigint",
+            "position": 17,
+            "nullable": true
+          }
+        ],
+        "partition_columns": [],
+        "size_bytes": null,
+        "file_count": null,
+        "last_modified_at": null,
+        "delta_version": null,
+        "last_commit_at": null,
+        "last_operation": null,
+        "row_count": null,
+        "row_count_accuracy": "unavailable",
+        "object_type": "view"
+      },
+      "status": "success",
+      "error": null
+    }
+  ],
+  "summary": {
+    "total": 34,
+    "success": 34,
+    "partial": 0,
+    "error": 0,
+    "anomalies": []
+  }
+}

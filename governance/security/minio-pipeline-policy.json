@@ -1,0 +1,52 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "BucketDiscoveryAndMultipartListing",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetBucketLocation",
+        "s3:ListBucket",
+        "s3:ListBucketMultipartUploads"
+      ],
+      "Resource": [
+        "arn:aws:s3:::bronze",
+        "arn:aws:s3:::silver",
+        "arn:aws:s3:::gold",
+        "arn:aws:s3:::mlartifacts"
+      ]
+    },
+    {
+      "Sid": "ReadWriteAndMultipartObjects",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:AbortMultipartUpload",
+        "s3:ListMultipartUploadParts"
+      ],
+      "Resource": [
+        "arn:aws:s3:::bronze/*",
+        "arn:aws:s3:::silver/*",
+        "arn:aws:s3:::gold/*",
+        "arn:aws:s3:::mlartifacts/*"
+      ]
+    },
+    {
+      "Sid": "DeleteDeltaAndCheckpointObjects",
+      "Effect": "Allow",
+      "Action": "s3:DeleteObject",
+      "Resource": [
+        "arn:aws:s3:::bronze/*",
+        "arn:aws:s3:::silver/*",
+        "arn:aws:s3:::gold/*"
+      ]
+    },
+    {
+      "Sid": "DeleteNativeModelTemporaryObjects",
+      "Effect": "Allow",
+      "Action": "s3:DeleteObject",
+      "Resource": "arn:aws:s3:::mlartifacts/spark-models/*"
+    }
+  ]
+}

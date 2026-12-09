@@ -6,16 +6,16 @@ services:
     profiles: [storage, ingestion, mlops, bi]
     environment:
       POSTGRES_USER: ${POSTGRES_SUPERUSER:-fraudanalytics}
-      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:-change_me_superuser}
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?Set POSTGRES_SUPERUSER_PASSWORD in .env}
       POSTGRES_DB: postgres
       CDC_DB_USER: ${CDC_DB_USER:-cdc_user}
-      CDC_DB_PASSWORD: ${CDC_DB_PASSWORD:-change_me_cdc}
+      CDC_DB_PASSWORD: ${CDC_DB_PASSWORD:?Set CDC_DB_PASSWORD in .env}
       MLFLOW_DB_USER: ${MLFLOW_DB_USER:-mlflow_user}
-      MLFLOW_DB_PASSWORD: ${MLFLOW_DB_PASSWORD:-change_me_mlflow}
+      MLFLOW_DB_PASSWORD: ${MLFLOW_DB_PASSWORD:?Set MLFLOW_DB_PASSWORD in .env}
       AIRFLOW_DB_USER: ${AIRFLOW_DB_USER:-airflow_user}
-      AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD:-change_me_airflow}
+      AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD:?Set AIRFLOW_DB_PASSWORD in .env}
       SUPERSET_DB_USER: ${SUPERSET_DB_USER:-superset_user}
-      SUPERSET_DB_PASSWORD: ${SUPERSET_DB_PASSWORD:-change_me_superset}
+      SUPERSET_DB_PASSWORD: ${SUPERSET_DB_PASSWORD:?Set SUPERSET_DB_PASSWORD in .env}
     command: ["postgres", "-c", "wal_level=logical", "-c", "max_wal_senders=10", "-c", "max_replication_slots=10"]
     ports: ["127.0.0.1:${POSTGRES_PORT:-5432}:5432"]
     volumes:
@@ -39,8 +39,8 @@ services:
     image: fraudanalytics-minio:RELEASE.2025-10-15T17-29-55Z
     profiles: [storage, mlops]
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-change_me_minio}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER in .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
     command: server /data --console-address ":9001"
     ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
     volumes: [minio_data:/data]
@@ -57,8 +57,8 @@ services:
     image: fraudanalytics-minio-client:RELEASE.2025-08-13T08-35-41Z
     profiles: [storage, mlops]
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-change_me_minio}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER in .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
     depends_on: {minio: {condition: service_healthy}}
     entrypoint: ["/bin/sh", "-c"]
     command: ["mc alias set local http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD} && mc mb --ignore-existing local/bronze && mc mb --ignore-existing local/silver && mc mb --ignore-existing local/gold && mc mb --ignore-existing local/mlartifacts"]
@@ -141,8 +141,8 @@ services:
     command: ["bash", "-lc", "exec /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master --host spark-master --port 7077 --webui-port 8080"]
     environment:
       SPARK_NO_DAEMONIZE: "true"
-      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
-      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-change_me_minio}
+      AWS_ACCESS_KEY_ID: ${MINIO_PIPELINE_USER:?Set MINIO_PIPELINE_USER in .env}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_PIPELINE_PASSWORD:?Set MINIO_PIPELINE_PASSWORD in .env}
       MLFLOW_S3_ENDPOINT_URL: http://minio:9000
       PSEUDONYMIZATION_KEY: ${PSEUDONYMIZATION_KEY:?Set PSEUDONYMIZATION_KEY in .env}
       GX_ANALYTICS_ENABLED: "false"
@@ -164,6 +164,7 @@ services:
       - ./infrastructure/spark/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
       - ./ingestion:/opt/project/ingestion:ro
       - ./dashboards/superset:/opt/project/dashboards/superset:ro
+      - ./governance:/opt/project/governance:ro
       - spark_ivy_cache:/root/.ivy2
     networks: [fraudanalytics]
     healthcheck: {test: ["CMD-SHELL", "curl -fsS http://localhost:8080/ >/dev/null && curl -fsS http://localhost:8080/json/ >/dev/null"], interval: 10s, timeout: 5s, retries: 15, start_period: 30s}
@@ -177,8 +178,8 @@ services:
     environment:
       SPARK_WORKER_CORES: ${SPARK_WORKER_CORES:-2}
       SPARK_WORKER_MEMORY: ${SPARK_WORKER_MEMORY:-2g}
-      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
-      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-change_me_minio}
+      AWS_ACCESS_KEY_ID: ${MINIO_PIPELINE_USER:?Set MINIO_PIPELINE_USER in .env}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_PIPELINE_PASSWORD:?Set MINIO_PIPELINE_PASSWORD in .env}
       MLFLOW_S3_ENDPOINT_URL: http://minio:9000
       GX_ANALYTICS_ENABLED: "false"
     depends_on: {spark-master: {condition: service_healthy}}
@@ -201,10 +202,8 @@ services:
     build: {context: ., dockerfile: infrastructure/mlflow/Dockerfile}
     image: fraudanalytics-mlflow:2.17.2-py310-psycopg2
     profiles: [mlops]
-    command: ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000", "--backend-store-uri", "postgresql+psycopg2://${MLFLOW_DB_USER:-mlflow_user}:${MLFLOW_DB_PASSWORD:-change_me_mlflow}@postgres:5432/mlflow", "--artifacts-destination", "s3://${MLFLOW_S3_BUCKET:-mlartifacts}", "--default-artifact-root", "s3://${MLFLOW_S3_BUCKET:-mlartifacts}", "--no-serve-artifacts"]
+    command: ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000", "--backend-store-uri", "postgresql+psycopg2://${MLFLOW_DB_USER:-mlflow_user}:${MLFLOW_DB_PASSWORD:?Set MLFLOW_DB_PASSWORD in .env}@postgres:5432/mlflow", "--artifacts-destination", "s3://${MLFLOW_S3_BUCKET:-mlartifacts}", "--default-artifact-root", "s3://${MLFLOW_S3_BUCKET:-mlartifacts}", "--no-serve-artifacts"]
     environment:
-      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
-      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-change_me_minio}
       MLFLOW_S3_ENDPOINT_URL: http://minio:9000
     depends_on:
       postgres: {condition: service_healthy}
@@ -222,7 +221,7 @@ services:
     command: ["bash", "-c", "chown -R 50000:0 /opt/airflow/logs /home/airflow/.ivy2 && chmod -R g+rwX,o-rwx /opt/airflow/logs /home/airflow/.ivy2 && airflow db migrate && (airflow pools get fraudanalytics_spark >/dev/null 2>&1 || airflow pools set fraudanalytics_spark 1 'FraudAnalytics Spark applications') && (airflow users create --username $${AIRFLOW_ADMIN_USER} --password $${AIRFLOW_ADMIN_PASSWORD} --firstname Fraud --lastname Analytics --role Admin --email admin@fraudanalytics.local || true)"]
     environment: &airflow-env
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
-      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_DB_USER:-airflow_user}:${AIRFLOW_DB_PASSWORD:-change_me_airflow}@postgres:5432/airflow
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_DB_USER:-airflow_user}:${AIRFLOW_DB_PASSWORD:?Set AIRFLOW_DB_PASSWORD in .env}@postgres:5432/airflow
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "false"
       AIRFLOW_CONN_SPARK_DEFAULT: '{"conn_type":"spark","host":"spark://spark-master","port":7077,"extra":"{\"deploy-mode\":\"client\"}"}'
@@ -232,8 +231,8 @@ services:
       SPARK_DRIVER_BIND_ADDRESS: 0.0.0.0
       PYSPARK_PYTHON: /usr/local/bin/python
       PYSPARK_DRIVER_PYTHON: /usr/local/bin/python
-      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
-      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-change_me_minio}
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER in .env}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
       MLFLOW_S3_ENDPOINT_URL: http://minio:9000
       PSEUDONYMIZATION_KEY: ${PSEUDONYMIZATION_KEY:?Set PSEUDONYMIZATION_KEY in .env}
       GX_ANALYTICS_ENABLED: "false"
@@ -263,7 +262,10 @@ services:
     image: fraudanalytics-airflow:2.10.5-spark3.5.9
     build: {context: ., dockerfile: infrastructure/airflow/Dockerfile}
     profiles: [mlops]
-    environment: *airflow-env
+    environment:
+      <<: *airflow-env
+      AWS_ACCESS_KEY_ID: ${MINIO_PIPELINE_USER:?Set MINIO_PIPELINE_USER in .env}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_PIPELINE_PASSWORD:?Set MINIO_PIPELINE_PASSWORD in .env}
     command: scheduler
     depends_on:
       airflow-init: {condition: service_completed_successfully}
@@ -278,6 +280,7 @@ services:
       - ./quality:/opt/project/quality:ro
       - ./data:/opt/project/data:ro
       - ./dashboards/superset:/opt/project/dashboards/superset:ro
+      - ./governance:/opt/project/governance:ro
       - spark_ivy_cache:/home/airflow/.ivy2
     networks: [fraudanalytics]
     healthcheck: {test: ["CMD-SHELL", "airflow jobs check --job-type SchedulerJob --local >/dev/null"], interval: 30s, timeout: 10s, retries: 5, start_period: 45s}
@@ -312,7 +315,7 @@ services:
     environment: &superset-env
       SUPERSET_CONFIG_PATH: /app/pythonpath/superset_config.py
       SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?Set SUPERSET_SECRET_KEY in .env}
-      SQLALCHEMY_DATABASE_URI: postgresql+psycopg2://${SUPERSET_DB_USER:-superset_user}:${SUPERSET_DB_PASSWORD:-change_me_superset}@postgres:5432/superset
+      SQLALCHEMY_DATABASE_URI: postgresql+psycopg2://${SUPERSET_DB_USER:-superset_user}:${SUPERSET_DB_PASSWORD:?Set SUPERSET_DB_PASSWORD in .env}@postgres:5432/superset
       SUPERSET_ADMIN_USER: ${SUPERSET_ADMIN_USER:?Set SUPERSET_ADMIN_USER in .env}
       SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:?Set SUPERSET_ADMIN_PASSWORD in .env}
     volumes: [./infrastructure/superset/superset_config.py:/app/pythonpath/superset_config.py:ro]

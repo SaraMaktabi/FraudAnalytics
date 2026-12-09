@@ -3,6 +3,11 @@ data/
 data/prepared/
 *.csv
 *.json
+!governance/catalog/datasets.json
+!governance/catalog/metadata_snapshot.json
+!governance/lineage/lineage.json
+!governance/security/minio-pipeline-policy.json
+!monitoring/grafana/dashboards/fraudanalytics-monitoring.json
 *.parquet
 *.avro
 *.orc

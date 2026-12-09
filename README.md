@@ -6,7 +6,9 @@ Projet académique Big Data de détection de fraude bancaire en batch et en temp
 
 Construire une plateforme analytique suivant une architecture Lambda : le batch layer traite les données historiques, le speed layer traite les événements en temps réel et la couche Gold réconcilie les résultats pour les usages analytiques et métier.
 
-## Architecture cible
+Résultat validé : **6 734 248 transactions** (5 574 282 Batch et 1 159 966 Streaming), **7 798 fraudes confirmées** parmi 4 512 208 transactions labellisées, et **221 771 alertes ML** sur l'inférence Batch historique. Une alerte est une prédiction du modèle ; elle ne constitue pas une fraude confirmée.
+
+## Architecture mise en œuvre
 
 - **Sources et CDC** : PostgreSQL, Debezium et Kafka Connect.
 - **Streaming** : Apache Kafka.
@@ -19,50 +21,24 @@ Construire une plateforme analytique suivant une architecture Lambda : le batch 
 - **Observabilité** : Prometheus et Grafana.
 - **Infrastructure** : Docker Compose.
 
-## Données prévues
+## Données sources
 
-Les fichiers `transactions.csv`, `cards.csv`, `users.csv`, `mcc_codes.json` et `train_fraud_labels.json` sont attendus localement mais sont exclus du contrôle de version. Aucune donnée bancaire réelle ou sensible ne doit être commitée.
+Les fichiers `transactions.csv`, `cards_data.csv`, `users_data.csv`, `mcc_codes.json` et `train_fraud_labels.json` sont attendus localement mais sont exclus du contrôle de version. Aucune donnée bancaire réelle ou sensible ne doit être commitée.
 
 ## Préparation du dataset pour l’EDA
 
 Pour limiter la consommation mémoire et disque, exécuter `python scripts/prepare_dataset.py`. Le script traite `transactions.csv` (ou `transactions_data.csv` selon le nom local) par chunks de 100 000 lignes et conserve les transactions datées du 01/01/2015 ou après. Il produit `data/prepared/transactions.csv` et les labels correspondants dans `data/prepared/train_fraud_labels.json`, sans modifier les originaux, supprimer les transactions non labellisées ni filtrer les montants négatifs. Les notebooks EDA doivent pointer vers ces deux sorties. Les transactions 2015–2018 sont réservées au batch et celles de 2019 au streaming.
 
-## Infrastructure Spark locale
+## Prérequis et installation
 
-Le calcul PySpark s’exécute exclusivement dans Docker : aucune installation locale de Java, Spark ou PySpark n’est requise sous Windows. La première infrastructure active comprend uniquement `spark-master`, `spark-worker` et `jupyter`. Kafka, MinIO, Delta Lake, Airflow et les autres services ne sont pas configurés à ce stade.
+- Docker Desktop et Docker Compose pour les services. Java, Spark et PySpark restent conteneurisés.
+- Python 3.11+ et l'environnement Python du projet pour la préparation locale des données et les outils de gouvernance.
+- Sources sous `data/raw/`, hors Git. Copier `.env.example` vers `.env` seulement lors d'une installation neuve et renseigner les variables obligatoires.
+- Vérifier `docker compose config --quiet`, puis démarrer les profils nécessaires selon **Démarrage progressif**.
 
-Les trois conteneurs utilisent Python 3.11, Java 17 et Spark/PySpark 3.5.9. Le worker dispose de 2 CPU et 3 Go de RAM maximum ; le master de 1 CPU et 1 Go ; Jupyter de 2 CPU et 3 Go. Ces limites sont adaptées à des ordinateurs étudiants.
+Exécuter `python scripts/prepare_dataset.py` avant l'ingestion : les transactions à partir de 2015 et leurs labels sont préparés sans modifier les sources. Batch couvre 2015–2018 et le parcours Streaming 2019. Sur une installation vierge, initialiser PostgreSQL et les comptes techniques, préparer MinIO, Debezium/Kafka et les événements Streaming avant les constructions Gold. Les DAGs ne lancent pas le simulateur bancaire.
 
-### Démarrage
-
-```powershell
-Copy-Item .env.example .env
-# Remplacer JUPYTER_TOKEN dans .env par un token local.
-docker compose build
-docker compose up -d
-```
-
-Ouvrir `http://localhost:8888/lab` et utiliser le token défini dans `.env`. Les interfaces Spark sont disponibles uniquement sur localhost : master `http://localhost:8080`, worker `http://localhost:8081`.
-
-### Vérification
-
-```powershell
-docker compose ps
-docker compose logs --tail=100 spark-master spark-worker jupyter
-docker compose exec jupyter python --version
-docker compose exec jupyter python -c "import pyspark; print(pyspark.__version__)"
-```
-
-Exécuter `notebooks/00_spark_setup.ipynb` dans JupyterLab. Le notebook crée une `SparkSession` vers `spark://spark-master:7077`, lance un calcul distribué et lit un échantillon de `data/prepared/transactions.csv`. Le worker doit apparaître dans l’UI du master et dans l’onglet Executors pendant le calcul.
-
-### Arrêt
-
-```powershell
-docker compose stop
-docker compose down
-```
-
-Les montages de `data/` sont en lecture seule et `notebooks/` est monté en écriture. `docker compose down` ne supprime pas les datasets locaux.
+Spark Standalone utilise `spark://spark-master:7077` ; Airflow soumet en mode client. L'ingestion CDC peut être continue, tandis que l'inférence ML actuelle est Batch.
 
 ## Infrastructure Docker complète
 
@@ -118,7 +94,7 @@ MinIO Server et MinIO Client sont construits localement depuis des tags précis 
 
 ```powershell
 Copy-Item .env.example .env
-# Remplacer les valeurs change_me dans .env.
+# Renseigner les variables obligatoires dans .env avant le démarrage.
 docker compose --profile storage --profile compute up -d --build
 docker compose --profile storage --profile ingestion up -d
 docker compose --profile storage --profile compute --profile mlops up -d
@@ -126,7 +102,9 @@ docker compose --profile storage --profile bi up -d
 docker compose --profile monitoring up -d
 ```
 
-Interfaces localhost : Spark master `8080`, Spark worker `8081`, Kafka Connect `8083`, MLflow `5000`, Airflow `8088`, Superset `8089`, Prometheus `9090`, Grafana `3000` et MinIO console `9001`.
+Pour une initialisation neuve, l'ordre est : préparer le dataset ; initialiser les bases et rôles PostgreSQL, les buckets et comptes MinIO ; préparer la source bancaire, Kafka et Debezium ; ingérer les référentiels et transactions/labels Batch puis les événements Streaming disponibles en Bronze ; traiter référentiels, transactions et labels en Silver avec Great Expectations ; construire les dimensions, la table de faits et le cube Gold ; construire les features et entraîner/évaluer les modèles selon la séparation temporelle ; générer les prédictions Batch ; publier les agrégats BI. Le DAG `fraudanalytics_initial_load` reste validé statiquement et requiert un environnement vierge et des événements Streaming préexistants. Les trois DAGs Airflow et leurs modes sont détaillés ci-dessous ; ils ne remplacent pas les initialisations manuelles.
+
+Interfaces locales (`127.0.0.1`) : PostgreSQL `5432`, Spark Master `8080`, Spark Worker `8081`, Kafka Connect `8083`, Kafka UI `8090`, MLflow `5000`, Airflow `8088`, Superset `8089`, Prometheus `9090`, Grafana `3000`, MinIO API `9000` et console `9001`. Les ports variables peuvent être adaptés dans `.env`.
 
 ### Vérification et arrêt
 
@@ -209,14 +187,55 @@ Limites : les prédictions correspondent à la dernière inférence Batch valid�
 
 ## Structure
 
+## Monitoring Prometheus et Grafana
+
+Prometheus collecte les métriques exposées par Prometheus lui-même, Spark Master, Spark Worker et Kafka. Grafana interroge Prometheus via la datasource provisionnée `http://prometheus:9090`.
+
+Interfaces locales : Prometheus [`http://127.0.0.1:9090`](http://127.0.0.1:9090) et Grafana [`http://127.0.0.1:3000`](http://127.0.0.1:3000). Le scrape interval Prometheus est de 15 secondes et le dashboard JSON définit `refresh: "10s"` et une période de 15 minutes.
+
+Les quatre targets configurées sont : `prometheus:9090`, `spark-master:8080/metrics/master/prometheus/`, `spark-worker:8081/metrics/prometheus/` et `kafka:9404`. Les tests MON5.1 et MON5.2 ont confirmé que ces targets étaient disponibles et que leurs métriques évoluaient pendant une activité Spark et Kafka réelle.
+
+Le dashboard `monitoring/grafana/dashboards/fraudanalytics-monitoring.json` contient dix panels :
+
+1. disponibilité des services (`up`) ;
+2. workers Spark actifs ;
+3. partitions Kafka ;
+4. partitions Kafka sous-répliquées ;
+5. mémoire allouée Spark ;
+6. utilisation des cœurs Spark ;
+7. executors Spark actifs ;
+8. messages entrants Kafka ;
+9. débits Kafka entrant et sortant ;
+10. utilisation de la mémoire Heap JVM Kafka.
+
+Les trois compteurs Kafka JMX `messagesinpersec`, `bytesinpersec` et `bytesoutpersec` exposent l'attribut cumulatif `Count`. Les panels utilisent donc :
+
+```promql
+rate(kafka_server_brokertopicmetrics_messagesinpersec{job="kafka"}[1m])
+rate(kafka_server_brokertopicmetrics_bytesinpersec{job="kafka"}[1m])
+rate(kafka_server_brokertopicmetrics_bytesoutpersec{job="kafka"}[1m])
+```
+
+La mémoire Heap Kafka est calculée avec un dénominateur valide :
+
+```promql
+100 * jvm_memory_used_bytes{job="kafka", area="heap"}
+  / jvm_memory_max_bytes{job="kafka", area="heap"}
+```
+
+Réimportation manuelle : ouvrir Grafana, choisir **Dashboards > Import**, charger `monitoring/grafana/dashboards/fraudanalytics-monitoring.json`, sélectionner la datasource Prometheus puis importer. Le dashboard n'est pas provisionné automatiquement ; l'UID Prometheus utilisé dans le JSON doit être vérifié avec la datasource Grafana existante avant import.
+
+Résultats réels : MON5.1 est PASS en 71 secondes avec l'application `app-20261207115217-0000`, les cœurs `0 -> 2 -> 0`, la mémoire allouée `0 -> 1024 -> 0 MiB`, deux executors pendant l'exécution et un worker actif. MON5.2 est PASS en 106 secondes : 5 000 messages synthétiques produits et consommés sur un topic temporaire ensuite supprimé, avec activité Kafka entrante et sortante détectée par Prometheus.
+
+Limites connues : aucun consumer lag n'est exposé ; Kafka Connect et Debezium ne disposent pas de targets dédiées ; les stages et tâches Spark ne sont pas détaillés ; les métriques Spark représentent les ressources allouées et non la consommation physique CPU/RAM ; les débits Kafka sont globaux et non spécifiques au topic bancaire ; l'export JSON est réimportable manuellement mais n'est pas provisionné automatiquement.
+
 Les dossiers sont séparés par responsabilité : infrastructure, ingestion, traitements médaillon, qualité, OLAP, machine learning, orchestration, dashboards, monitoring, gouvernance, tests et documentation. Les répertoires sont initialisés avec `.gitkeep` jusqu’à l’implémentation des composants.
 
-## Démarrage du développement
-
-Cette version initialise uniquement le squelette du projet. Les dépendances, services Docker, pipelines et logiques métier seront ajoutés progressivement après validation de l’architecture.
 
 
-### Phase Machine Learning finalisée
+
+
+## Machine Learning
 
 Le vecteur ML utilise exactement 16 features comportementales : `amount_feature`, `amount_abs`, `transaction_hour`, `transaction_day_of_week`, `is_weekend`, `is_night`, `client_txn_count_before`, `client_amount_sum_before`, `client_avg_amount_before`, `client_txn_count_24h`, `card_txn_count_24h`, `merchant_txn_count_before`, `merchant_amount_sum_before`, `merchant_avg_amount_before`, `mcc_txn_count_24h` et `errors_present`.
 
@@ -237,3 +256,13 @@ docker compose exec -T spark-master /opt/spark/bin/spark-submit --conf spark.dri
 ```
 
 Cette validation vérifie les deux tables Delta, les volumes, les labels, les scores, le seuil, les métadonnées, le partitionnement, les runs MLflow et la présence des modèles natifs dans MinIO, sans réentraîner ni recalculer les prédictions.
+
+## Documentation et reproductibilité
+
+- [Audit final et limites](docs/final-validation.md), [versions d'infrastructure](docs/infrastructure-versions.md) et [runbooks](docs/runbooks/README.md).
+- [Architecture et accès BI](dashboards/superset/views.sql) ; export [Superset](dashboards/superset/exports/dashboard_export_20261206T000009.zip) à importer manuellement après création de la connexion PostgreSQL BI en lecture seule.
+- [Features et protocole ML](machine_learning/features/build_features.py), [entraînement](machine_learning/training/train.py) et [validation ML](scripts/validate_ml.py).
+- [Dashboard Grafana](monitoring/grafana/dashboards/fraudanalytics-monitoring.json) à importer manuellement avec la datasource Prometheus ; [configuration Prometheus](monitoring/prometheus/prometheus.yml).
+- [Gouvernance](governance/README.md) : [catalogue](governance/catalog/datasets.json), [lineage](governance/lineage/lineage.md), [sécurité](governance/security/secrets-management.md) et [protection des données](governance/privacy/data-protection.md).
+
+La reproduction sur une installation vierge exige les sources hors Git, les secrets locaux, les comptes techniques MinIO et PostgreSQL, les initialisations BI/gouvernance, la source CDC et les événements 2019. Le dashboard Superset s'importe depuis son ZIP ; le dashboard Grafana s'importe depuis son JSON. Les métriques de performance du modèle concernent le test 2019 uniquement. Les documents de protection des données décrivent des mesures techniques et des politiques proposées, sans revendiquer une conformité RGPD complète.

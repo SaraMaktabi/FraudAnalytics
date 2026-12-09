@@ -1,0 +1,534 @@
+{
+  "version": "1.0",
+  "scope": "static_dataset_lineage",
+  "external_references": [
+    {
+      "id": "external.mlflow.selection_run",
+      "description": "Run MLflow de sélection consulté par evaluate_final.py et predict.py ; non inscrit au registre GOV2.1."
+    },
+    {
+      "id": "external.mlflow.final_evaluation_run",
+      "description": "Run MLflow final consulté par publish_bi.py ; non inscrit au registre GOV2.1."
+    }
+  ],
+  "relations": [
+    {
+      "source_id": "external.raw.transactions",
+      "target_id": "external.prepared.transactions",
+      "transformation": "Filtrage temporel à partir de 2015",
+      "producer_script": "scripts/prepare_dataset.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "external.raw.train_fraud_labels",
+      "target_id": "external.prepared.labels",
+      "transformation": "Filtrage des labels par transaction retenue",
+      "producer_script": "scripts/prepare_dataset.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "external.raw.mcc_codes",
+      "target_id": "bronze.mcc",
+      "transformation": "Lecture JSON MCC",
+      "producer_script": "ingestion/batch/ingest_batch.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "external.raw.cards",
+      "target_id": "bronze.cards",
+      "transformation": "Lecture CSV et retrait PAN/CVV",
+      "producer_script": "ingestion/batch/ingest_batch.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "external.raw.users",
+      "target_id": "bronze.users",
+      "transformation": "Lecture CSV et retrait adresse/coordonnées",
+      "producer_script": "ingestion/batch/ingest_batch.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "external.prepared.transactions",
+      "target_id": "bronze.transactions_batch",
+      "transformation": "Filtre 2015–2018",
+      "producer_script": "ingestion/batch/ingest_batch.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "external.prepared.labels",
+      "target_id": "bronze.labels_batch",
+      "transformation": "Lecture des labels CSV",
+      "producer_script": "ingestion/batch/ingest_batch.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "external.prepared.labels",
+      "target_id": "bronze.labels_stream",
+      "transformation": "Lecture des labels CSV",
+      "producer_script": "ingestion/batch/ingest_batch.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "bronze.transactions_batch",
+      "target_id": "bronze.labels_batch",
+      "transformation": "Sélection des labels ayant une transaction Batch",
+      "producer_script": "ingestion/batch/ingest_batch.py",
+      "dependency_type": "control"
+    },
+    {
+      "source_id": "bronze.transactions_stream",
+      "target_id": "bronze.labels_stream",
+      "transformation": "Sélection des labels ayant une transaction Streaming",
+      "producer_script": "ingestion/batch/ingest_batch.py",
+      "dependency_type": "control"
+    },
+    {
+      "source_id": "external.prepared.transactions",
+      "target_id": "external.source.banking_transactions",
+      "transformation": "Simulation des transactions de 2019",
+      "producer_script": "ingestion/streaming/simulate_transactions.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "external.source.banking_transactions",
+      "target_id": "external.kafka.banking_transactions",
+      "transformation": "Capture CDC PostgreSQL via Debezium",
+      "producer_script": "ingestion/streaming/debezium_connector.json",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "external.kafka.banking_transactions",
+      "target_id": "bronze.transactions_stream",
+      "transformation": "Décodage CDC Kafka et écriture Delta",
+      "producer_script": "ingestion/streaming/ingest_stream.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "bronze.mcc",
+      "target_id": "silver.mcc",
+      "transformation": "Normalisation et pseudonymisation du référentiel",
+      "producer_script": "processing/silver/process_references.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "bronze.users",
+      "target_id": "silver.users",
+      "transformation": "Normalisation et pseudonymisation du référentiel",
+      "producer_script": "processing/silver/process_references.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "bronze.cards",
+      "target_id": "silver.cards",
+      "transformation": "Normalisation et pseudonymisation du référentiel",
+      "producer_script": "processing/silver/process_references.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "silver.users",
+      "target_id": "silver.cards",
+      "transformation": "Correspondance pseudonymisée client/carte",
+      "producer_script": "processing/silver/process_references.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "bronze.transactions_batch",
+      "target_id": "silver.transactions_batch",
+      "transformation": "Normalisation et pseudonymisation des transactions",
+      "producer_script": "processing/silver/process_batch.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "bronze.transactions_stream",
+      "target_id": "silver.transactions_stream",
+      "transformation": "Normalisation et pseudonymisation des transactions",
+      "producer_script": "processing/silver/process_stream.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "silver.users",
+      "target_id": "silver.transactions_batch",
+      "transformation": "Contrôle des références et correspondances",
+      "producer_script": "processing/silver/process_batch.py",
+      "dependency_type": "validation"
+    },
+    {
+      "source_id": "silver.cards",
+      "target_id": "silver.transactions_batch",
+      "transformation": "Contrôle des références et correspondances",
+      "producer_script": "processing/silver/process_batch.py",
+      "dependency_type": "validation"
+    },
+    {
+      "source_id": "silver.mcc",
+      "target_id": "silver.transactions_batch",
+      "transformation": "Contrôle des références et correspondances",
+      "producer_script": "processing/silver/process_batch.py",
+      "dependency_type": "validation"
+    },
+    {
+      "source_id": "silver.users",
+      "target_id": "silver.transactions_stream",
+      "transformation": "Contrôle des références et correspondances",
+      "producer_script": "processing/silver/process_stream.py",
+      "dependency_type": "validation"
+    },
+    {
+      "source_id": "silver.cards",
+      "target_id": "silver.transactions_stream",
+      "transformation": "Contrôle des références et correspondances",
+      "producer_script": "processing/silver/process_stream.py",
+      "dependency_type": "validation"
+    },
+    {
+      "source_id": "silver.mcc",
+      "target_id": "silver.transactions_stream",
+      "transformation": "Contrôle des références et correspondances",
+      "producer_script": "processing/silver/process_stream.py",
+      "dependency_type": "validation"
+    },
+    {
+      "source_id": "bronze.labels_batch",
+      "target_id": "silver.labels_batch",
+      "transformation": "Normalisation des labels",
+      "producer_script": "processing/silver/process_labels.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "silver.transactions_batch",
+      "target_id": "silver.labels_batch",
+      "transformation": "Contrôle de la transaction associée",
+      "producer_script": "processing/silver/process_labels.py",
+      "dependency_type": "validation"
+    },
+    {
+      "source_id": "bronze.labels_stream",
+      "target_id": "silver.labels_stream",
+      "transformation": "Normalisation des labels",
+      "producer_script": "processing/silver/process_labels.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "silver.transactions_stream",
+      "target_id": "silver.labels_stream",
+      "transformation": "Contrôle de la transaction associée",
+      "producer_script": "processing/silver/process_labels.py",
+      "dependency_type": "validation"
+    },
+    {
+      "source_id": "silver.mcc",
+      "target_id": "silver.quality.validation_results",
+      "transformation": "Résultat Great Expectations persisté",
+      "producer_script": "quality/validator.py",
+      "dependency_type": "validation"
+    },
+    {
+      "source_id": "silver.users",
+      "target_id": "silver.quality.validation_results",
+      "transformation": "Résultat Great Expectations persisté",
+      "producer_script": "quality/validator.py",
+      "dependency_type": "validation"
+    },
+    {
+      "source_id": "silver.cards",
+      "target_id": "silver.quality.validation_results",
+      "transformation": "Résultat Great Expectations persisté",
+      "producer_script": "quality/validator.py",
+      "dependency_type": "validation"
+    },
+    {
+      "source_id": "silver.transactions_batch",
+      "target_id": "silver.quality.validation_results",
+      "transformation": "Résultat Great Expectations persisté",
+      "producer_script": "quality/validator.py",
+      "dependency_type": "validation"
+    },
+    {
+      "source_id": "silver.transactions_stream",
+      "target_id": "silver.quality.validation_results",
+      "transformation": "Résultat Great Expectations persisté",
+      "producer_script": "quality/validator.py",
+      "dependency_type": "validation"
+    },
+    {
+      "source_id": "silver.labels_batch",
+      "target_id": "silver.quality.validation_results",
+      "transformation": "Résultat Great Expectations persisté",
+      "producer_script": "quality/validator.py",
+      "dependency_type": "validation"
+    },
+    {
+      "source_id": "silver.labels_stream",
+      "target_id": "silver.quality.validation_results",
+      "transformation": "Résultat Great Expectations persisté",
+      "producer_script": "quality/validator.py",
+      "dependency_type": "validation"
+    },
+    {
+      "source_id": "silver.users",
+      "target_id": "gold.dim_customer",
+      "transformation": "Projection du référentiel Silver",
+      "producer_script": "processing/gold/build_dimensions.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "silver.cards",
+      "target_id": "gold.dim_card",
+      "transformation": "Projection du référentiel Silver",
+      "producer_script": "processing/gold/build_dimensions.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "silver.mcc",
+      "target_id": "gold.dim_mcc",
+      "transformation": "Projection du référentiel Silver",
+      "producer_script": "processing/gold/build_dimensions.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "gold.dim_customer",
+      "target_id": "gold.dim_card",
+      "transformation": "Contrôle de la relation carte/client",
+      "producer_script": "processing/gold/build_dimensions.py",
+      "dependency_type": "validation"
+    },
+    {
+      "source_id": "silver.transactions_batch",
+      "target_id": "gold.fact_transactions",
+      "transformation": "Réconciliation Lambda des transactions",
+      "producer_script": "processing/gold/build_fact.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "silver.labels_batch",
+      "target_id": "gold.fact_transactions",
+      "transformation": "Association ou actualisation des labels",
+      "producer_script": "processing/gold/build_fact.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "silver.transactions_stream",
+      "target_id": "gold.fact_transactions",
+      "transformation": "Réconciliation Lambda des transactions",
+      "producer_script": "processing/gold/process_stream.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "silver.labels_stream",
+      "target_id": "gold.fact_transactions",
+      "transformation": "Association ou actualisation des labels",
+      "producer_script": "processing/gold/update_labels.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "gold.dim_date",
+      "target_id": "gold.fact_transactions",
+      "transformation": "Intégrité des clés dimensionnelles",
+      "producer_script": "processing/gold/build_fact.py",
+      "dependency_type": "validation"
+    },
+    {
+      "source_id": "gold.dim_customer",
+      "target_id": "gold.fact_transactions",
+      "transformation": "Intégrité des clés dimensionnelles",
+      "producer_script": "processing/gold/build_fact.py",
+      "dependency_type": "validation"
+    },
+    {
+      "source_id": "gold.dim_card",
+      "target_id": "gold.fact_transactions",
+      "transformation": "Intégrité des clés dimensionnelles",
+      "producer_script": "processing/gold/build_fact.py",
+      "dependency_type": "validation"
+    },
+    {
+      "source_id": "gold.dim_mcc",
+      "target_id": "gold.fact_transactions",
+      "transformation": "Intégrité des clés dimensionnelles",
+      "producer_script": "processing/gold/build_fact.py",
+      "dependency_type": "validation"
+    },
+    {
+      "source_id": "gold.fact_transactions",
+      "target_id": "gold.cube_fraud",
+      "transformation": "Agrégation Spark SQL GROUPING SETS",
+      "producer_script": "processing/gold/build_cube.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "gold.fact_transactions",
+      "target_id": "gold.ml_features",
+      "transformation": "Calcul des historiques strictement antérieurs",
+      "producer_script": "machine_learning/features/build_features.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "gold.ml_features",
+      "target_id": "technical.models.spark_pipeline",
+      "transformation": "Entraînement Spark MLlib",
+      "producer_script": "machine_learning/training/train.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "gold.ml_features",
+      "target_id": "external.mlflow.selection_run",
+      "transformation": "Évaluation Validation 2018 des modèles",
+      "producer_script": "machine_learning/training/select_model.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "technical.models.spark_pipeline",
+      "target_id": "external.mlflow.selection_run",
+      "transformation": "Comparaison des modèles sauvegardés",
+      "producer_script": "machine_learning/training/select_model.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "external.mlflow.selection_run",
+      "target_id": "external.mlflow.final_evaluation_run",
+      "transformation": "Choix du modèle et du seuil",
+      "producer_script": "machine_learning/training/evaluate_final.py",
+      "dependency_type": "control"
+    },
+    {
+      "source_id": "gold.ml_features",
+      "target_id": "external.mlflow.final_evaluation_run",
+      "transformation": "Évaluation Test 2019",
+      "producer_script": "machine_learning/training/evaluate_final.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "gold.ml_features",
+      "target_id": "gold.fraud_predictions",
+      "transformation": "Scoring Batch des features",
+      "producer_script": "machine_learning/inference/predict.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "technical.models.spark_pipeline",
+      "target_id": "gold.fraud_predictions",
+      "transformation": "Chargement du PipelineModel sélectionné",
+      "producer_script": "machine_learning/inference/predict.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "external.mlflow.selection_run",
+      "target_id": "gold.fraud_predictions",
+      "transformation": "Référence du modèle et du seuil",
+      "producer_script": "machine_learning/inference/predict.py",
+      "dependency_type": "control"
+    },
+    {
+      "source_id": "gold.cube_fraud",
+      "target_id": "bi.bi_cube_fraud",
+      "transformation": "Copie JDBC du cube",
+      "producer_script": "dashboards/superset/publish_bi.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "gold.dim_mcc",
+      "target_id": "bi.bi_dim_mcc",
+      "transformation": "Copie JDBC du référentiel MCC",
+      "producer_script": "dashboards/superset/publish_bi.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "gold.fraud_predictions",
+      "target_id": "bi.bi_ml_alerts",
+      "transformation": "Agrégation annuelle des alertes",
+      "producer_script": "dashboards/superset/publish_bi.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "external.mlflow.final_evaluation_run",
+      "target_id": "bi.bi_model_performance",
+      "transformation": "Lecture des métriques du run final",
+      "producer_script": "dashboards/superset/publish_bi.py",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "bi.bi_cube_fraud",
+      "target_id": "bi.v_kpi_global",
+      "transformation": "Vue SQL filtrée par grouping_id",
+      "producer_script": "dashboards/superset/views.sql",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "bi.bi_cube_fraud",
+      "target_id": "bi.v_kpi_annual",
+      "transformation": "Vue SQL filtrée par grouping_id",
+      "producer_script": "dashboards/superset/views.sql",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "bi.bi_cube_fraud",
+      "target_id": "bi.v_kpi_monthly",
+      "transformation": "Vue SQL filtrée par grouping_id",
+      "producer_script": "dashboards/superset/views.sql",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "bi.bi_cube_fraud",
+      "target_id": "bi.v_payment_method",
+      "transformation": "Vue SQL filtrée par grouping_id",
+      "producer_script": "dashboards/superset/views.sql",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "bi.bi_cube_fraud",
+      "target_id": "bi.v_mcc",
+      "transformation": "Vue SQL filtrée par grouping_id",
+      "producer_script": "dashboards/superset/views.sql",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "bi.bi_cube_fraud",
+      "target_id": "bi.v_label_coverage",
+      "transformation": "Vue SQL filtrée par grouping_id",
+      "producer_script": "dashboards/superset/views.sql",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "bi.bi_cube_fraud",
+      "target_id": "bi.v_fraud_analysis",
+      "transformation": "Vue SQL filtrée par grouping_id",
+      "producer_script": "dashboards/superset/views.sql",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "bi.bi_dim_mcc",
+      "target_id": "bi.v_mcc",
+      "transformation": "Jointure de la description MCC",
+      "producer_script": "dashboards/superset/views.sql",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "bi.bi_dim_mcc",
+      "target_id": "bi.v_fraud_analysis",
+      "transformation": "Jointure de la description MCC",
+      "producer_script": "dashboards/superset/views.sql",
+      "dependency_type": "data"
+    },
+    {
+      "source_id": "external.kafka.banking_transactions",
+      "target_id": "technical.checkpoint.bronze.transactions_stream",
+      "transformation": "Suivi des offsets et de la reprise",
+      "producer_script": "ingestion/streaming/ingest_stream.py",
+      "dependency_type": "execution"
+    },
+    {
+      "source_id": "bronze.transactions_stream",
+      "target_id": "technical.checkpoint.silver.transactions_stream",
+      "transformation": "Suivi des offsets et de la reprise",
+      "producer_script": "processing/silver/process_stream.py",
+      "dependency_type": "execution"
+    },
+    {
+      "source_id": "silver.transactions_stream",
+      "target_id": "technical.checkpoint.gold.transactions_stream",
+      "transformation": "Suivi des offsets et de la reprise",
+      "producer_script": "processing/gold/process_stream.py",
+      "dependency_type": "execution"
+    }
+  ]
+}
